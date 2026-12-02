@@ -1,5 +1,6 @@
 # Kết quả huấn luyện (checkpoint, video, csv): chia sẻ qua Drive, xem phan-cong.md quy tắc 6
 runs/
+nop-bai/output/
 
 # Python
 __pycache__/
@@ -9,6 +10,7 @@ __pycache__/
 
 # Môi trường ảo
 .venv/
+.venv*/
 venv/
 
 # IDE, hệ điều hành

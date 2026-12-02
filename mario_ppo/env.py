@@ -12,8 +12,9 @@ sẽ nhận đầu vào khác với lúc học.
 import gymnasium as gym
 import mo_gymnasium as mo
 
-from mario_ppo.wrappers import (ACTION_SETS, ButtonActions, DeathPenaltyFix, FrameSkip, GrayResize,
-                                RandomNoopStart, RecordFrames, ScalarizeReward, XPosWrapFix)
+from mario_ppo.wrappers import (ACTION_SETS, ButtonActions, DeathPenaltyFix, FlagBonus, FrameSkip, GrayResize,
+                                NoProgressTruncation, RandomNoopStart, RecordFrames, ScalarizeReward, StickyAction,
+                                XPosWrapFix)
 
 # [x_pos, time, death, coin, enemy]; môi trường đã co giãn mỗi thành phần theo hệ số 5/150.
 DEFAULT_WEIGHTS = (1.0, 1.0, 2.0, 0.05, 0.05)
@@ -39,11 +40,18 @@ def make_env(level="1-1", seed=None, actions="simple", frame_skip=4, frame_stack
     env = ButtonActions(env, ACTION_SETS[actions])
     env = FrameSkip(env, skip=frame_skip)
     if not eval_mode:
-        # ---- mẹo huấn luyện của nhóm (tùy chọn), ví dụ: ----
-        # if tricks.get("max_no_progress_steps"):
-        #     env = NoProgressTruncation(env, tricks["max_no_progress_steps"])
         if noop_max:
             env = RandomNoopStart(env, noop_max)
+        if tricks.get("sticky_prob", 0.0):
+            env = StickyAction(env, float(tricks["sticky_prob"]))
+        if tricks.get("flag_bonus", 0.0):
+            env = FlagBonus(env, float(tricks["flag_bonus"]), x_weight=float(weights[0]))
+        if tricks.get("max_no_progress_steps", 0):
+            env = NoProgressTruncation(
+                env,
+                int(tricks["max_no_progress_steps"]),
+                as_terminal=bool(tricks.get("no_progress_as_terminal", False)),
+            )
     env = ScalarizeReward(env, weights)
     env = GrayResize(env, size=size)
     env = gym.wrappers.FrameStackObservation(env, frame_stack)

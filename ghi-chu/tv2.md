@@ -21,8 +21,15 @@
   - **`forkserver` không có trên Windows.** `AsyncVectorEnv(context="forkserver")` báo `ValueError` khi `num_envs > 1`, kể cả trong `test_pipeline`. Sửa: dùng `spawn` khi `sys.platform == "win32"`. Đo trên máy này: 16 trình giả lập chạy song song qua `spawn` đạt khoảng 2.300 khung hình/giây.
   - **`nes-py` 8.2.1 chỉ có mã nguồn trên PyPI**, cài trên Windows đòi Visual Studio Build Tools. Sửa: biên dịch DLL trình giả lập bằng Zig (cài qua pip) rồi đóng gói thành `tools/wheels/nes_py-8.2.1-py3-none-win_amd64.whl`. DLL được nạp qua ctypes, nên dùng được cho mọi Python 3 và chỉ phụ thuộc UCRT có sẵn trong Windows. Cách dựng: `tools/build_nes_py_windows.py`.
   - **`--config` thay hẳn `default.yaml`**, không gộp. Đã ghi vào quy tắc 4 của `phan-cong.md`.
-- Duyệt chéo: duyệt phần wrappers và env của TV1 (chưa tới lượt).
+- Duyệt chéo & tích hợp (`tv2/tich-hop`):
+  - Đã gộp `tv2/model`, `tv2/train`, `origin/tv3/gae-loss` (GAE, `eval_seeds.py`, `plot_xpos.py`, cấu hình P1/P2) và `origin/tv4/ppo` (PPO loss/update, `nop-bai/README.md`).
+  - Đã cài đặt đầy đủ `FrameSkip`, `GrayResize`, `ScalarizeReward` cùng `FlagBonus`, `NoProgressTruncation`, `StickyAction` trong `mario_ppo/wrappers.py` và bật trong khối `if not eval_mode:` của `mario_ppo/env.py` (+ `tests/test_wrappers_tricks.py`).
+  - Bổ sung `algo.schedule_steps` trong `train.py` (giữ khớp lịch `lr` và `ent_coef` khi chạy thí nghiệm cắt ngắn 2M bước so với E0 5M bước) và `--max-steps` trong `scripts/plot_curves.py`.
+  - Kết quả kiểm thử toàn hệ thống: **97 passed** (`pytest -q`).
 
 ## Lần chạy
 
-(chưa có; E1 γ = 0.99 bắt đầu sau buổi họp cuối tuần 1)
+- **Demo kiểm tra hệ thống & đo `sps`:**
+  - Lượt chạy demo (`runs/demo/1-1-demo-s1`, cấu hình `configs/1-1-e0.yaml`, 81.920 bước trên `torch 2.15.0+cpu`): tốc độ ~`215–220 sps` đầu lượt, trung bình ~`143–180 sps` khi tính cả đánh giá/video. Lợi tức TB tăng `12.01 → 27.43`, `x_pos` TB tăng `469.6 → 940.3`, `approx_kl` ổn định `0.0020–0.0111`. Đánh giá thử theo giao thức Mục 4 (`seed=2026`, 10 lượt): `x_pos` TB `731.8` (xa nhất `1249`).
+  - Đo lại sau khi chuyển sang **`torch 2.6.0+cu124` (RTX 4050 Laptop GPU)** (`runs/demo/bench-cuda`, 20.480 bước, `device=cuda`): tốc độ tăng lên ổn định **~275–287 sps** (5 triệu bước `E0` ước tính ~5 giờ, 2 triệu bước `E1` ~2 giờ).
+- **E1 (`γ = 0.99`):** đã chuẩn bị sẵn `configs/1-1-tv2-e1.yaml` và bản nháp `bao-cao/tv2.md`.
