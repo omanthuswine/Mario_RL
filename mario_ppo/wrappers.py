@@ -137,7 +137,19 @@ class FrameSkip(gym.Wrapper):
         self.skip = skip
 
     def step(self, action):
-        raise NotImplementedError("TODO: FrameSkip.step")
+        total = None              # tổng phần thưởng véc-tơ, tạo khi biết shape của phần thưởng gốc
+        prev = last = None        # hai khung cuối: kế cuối và cuối
+        for _ in range(self.skip):
+            obs, reward, terminated, truncated, info = self.env.step(action)
+            if total is None:
+                total = np.zeros_like(reward, dtype=np.float32)
+            total += np.asarray(reward, dtype=np.float32)
+            prev, last = last, obs
+            if terminated or truncated:
+                break
+        # Max theo điểm ảnh của hai khung cuối để không mất sprite nhấp nháy; chỉ một khung thì trả khung đó.
+        obs = last if prev is None else np.maximum(prev, last)
+        return obs, total, terminated, truncated, info
 
 
 class GrayResize(gym.ObservationWrapper):
@@ -151,10 +163,13 @@ class GrayResize(gym.ObservationWrapper):
     def __init__(self, env, size=84):
         super().__init__(env)
         self.size = size
-        raise NotImplementedError("TODO: GrayResize.__init__ (đặt self.observation_space)")
+        self.observation_space = gym.spaces.Box(0, 255, (size, size), np.uint8)
 
     def observation(self, obs):
-        raise NotImplementedError("TODO: GrayResize.observation")
+        gray = cv2.cvtColor(obs, cv2.COLOR_RGB2GRAY)  # Y = 0,299 R + 0,587 G + 0,114 B
+        # INTER_AREA lấy trung bình vùng khi thu nhỏ, ít răng cưa hơn INTER_LINEAR.
+        small = cv2.resize(gray, (self.size, self.size), interpolation=cv2.INTER_AREA)
+        return small.astype(np.uint8, copy=False)
 
 
 class ScalarizeReward(gym.Wrapper):
@@ -168,12 +183,129 @@ class ScalarizeReward(gym.Wrapper):
 
     def __init__(self, env, weights):
         super().__init__(env)
-        raise NotImplementedError("TODO: ScalarizeReward.__init__")
+        # Môi trường giả trong bài kiểm tra không có reward_space, khi đó mặc định 5 mục tiêu.
+        reward_space = getattr(env.unwrapped, "reward_space", None)
+        n = reward_space.shape[0] if reward_space is not None else 5
+        self.weights = np.asarray(weights, np.float32)
+        if len(self.weights) != n:
+            raise ValueError(f"ScalarizeReward: môi trường có {n} mục tiêu nhưng nhận "
+                             f"{len(self.weights)} trọng số")
 
     def step(self, action):
-        raise NotImplementedError("TODO: ScalarizeReward.step")
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        vec = np.asarray(reward, np.float32)
+        # Tạo dict mới thay vì sửa info cũ, để không đổi dữ liệu mà wrapper bên trong còn giữ.
+        info = dict(info, vector_reward=vec)
+        return obs, float(np.dot(self.weights, vec)), terminated, truncated, info
 
 
 # ---------------------------------------------------------------------------------------------------------
 # Wrapper bổ sung của nhóm (tùy chọn) - thêm ở đây
 # ---------------------------------------------------------------------------------------------------------
+# Cả ba wrapper dưới đây chỉ dùng khi huấn luyện (make_env bật trong khối `if not eval_mode:`) và đều nằm
+# SAU FrameSkip, TRƯỚC ScalarizeReward: mỗi "bước" là một quyết định của tác tử (frame_skip khung hình) và
+# phần thưởng còn là véc-tơ 5 chiều [x_pos, time, death, coin, enemy].
+
+class StickyAction(gym.Wrapper):
+    """Hành động "dính" (Machado et al. 2018): với xác suất `prob`, môi trường bỏ qua hành động mới và
+    thực thi lại hành động đã thực thi ở bước trước.
+
+    Mục đích: thêm tính ngẫu nhiên vào môi trường NES vốn tất định, để chính sách không học thuộc một
+    chuỗi nút bấm cố định mà phải phản ứng với trạng thái.
+    Vị trí: sau FrameSkip, nên một lần "dính" giữ hành động cũ trọn một bước tác tử (frame_skip khung).
+    Tham số: `prob` là xác suất mỗi bước tác tử, 0 <= prob < 1 (prob = 1 thì hành động mới không bao giờ
+    được thực thi). Dùng self.np_random nên tái tạo được khi reset(seed=...).
+    """
+
+    NOOP = 0
+
+    def __init__(self, env, prob):
+        super().__init__(env)
+        if not 0.0 <= prob < 1.0:
+            raise ValueError(f"StickyAction: prob phải thỏa 0 <= prob < 1, nhận {prob!r}")
+        self.prob = float(prob)
+        self.last_action = self.NOOP
+
+    def reset(self, **kwargs):
+        self.last_action = self.NOOP
+        return self.env.reset(**kwargs)
+
+    def step(self, action):
+        if self.np_random.random() < self.prob:
+            action = self.last_action
+        self.last_action = action  # hành động thực sự được thực thi
+        return self.env.step(action)
+
+
+class FlagBonus(gym.Wrapper):
+    """Cộng thêm `bonus` vào thành phần x_pos (reward[0]) ở bước Mario chạm cờ.
+
+    Mục đích: phần thưởng x_pos gần cột cờ rất nhỏ so với rủi ro chết, nên thưởng thêm một khoản lớn khi
+    hoàn thành màn để tác tử ưu tiên chạm cờ.
+    Vị trí: sau FrameSkip, trước ScalarizeReward (phần thưởng còn là véc-tơ).
+    Tham số: `bonus` tính theo đơn vị của thành phần x_pos trong véc-tơ, CHƯA nhân trọng số. make_env chia
+    khóa cấu hình `flag_bonus` (đơn vị phần thưởng sau trọng số) cho weights[0] trước khi truyền vào đây.
+    Chỉ thưởng tối đa một lần mỗi lượt.
+    """
+
+    def __init__(self, env, bonus):
+        super().__init__(env)
+        self.bonus = float(bonus)
+        self._paid = False
+
+    def reset(self, **kwargs):
+        self._paid = False
+        return self.env.reset(**kwargs)
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        if terminated and info.get("flag_get") and not self._paid:
+            reward = np.array(reward, dtype=np.float32, copy=True)  # không sửa mảng của wrapper bên trong
+            reward[0] += self.bonus
+            self._paid = True
+        return obs, reward, terminated, truncated, info
+
+
+class NoProgressTruncation(gym.Wrapper):
+    """Cắt lượt khi Mario không vượt được x lớn nhất của lượt trong `max_steps` bước tác tử liên tiếp.
+
+    Mục đích: tác tử hay kẹt trước ống hoặc bậc thang và tiêu hết đồng hồ của màn mà không học thêm gì;
+    cắt sớm để dành mẫu cho các trạng thái có ích.
+    Vị trí: sau FrameSkip và SAU RandomNoopStart, để các bước NOOP đầu lượt không bị tính là "không tiến".
+    Tham số: `max_steps` là số bước tác tử (mỗi bước = frame_skip khung hình), số nguyên dương.
+    `as_terminal=False` (mặc định): trả truncated=True, train.py bootstrap giá trị từ quan sát cuối, vì
+      thời hạn này không thuộc trạng thái mà mạng nhìn thấy (Pardo et al. 2018).
+    `as_terminal=True`: trả terminated=True (giá trị sau đó coi là 0); chỉ dùng cho thí nghiệm E3.
+    Khi cắt, info có thêm khóa "no_progress" = True.
+    """
+
+    def __init__(self, env, max_steps, as_terminal=False):
+        super().__init__(env)
+        if isinstance(max_steps, bool) or int(max_steps) != max_steps or max_steps <= 0:
+            raise ValueError(f"NoProgressTruncation: max_steps phải là số nguyên dương, nhận {max_steps!r}")
+        self.max_steps = int(max_steps)
+        self.as_terminal = bool(as_terminal)
+        self.best_x = None
+        self.counter = 0
+
+    def reset(self, **kwargs):
+        obs, info = self.env.reset(**kwargs)
+        self.best_x = info.get("x_pos")
+        self.counter = 0
+        return obs, info
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        x = info.get("x_pos")
+        if self.best_x is None or (x is not None and x > self.best_x):
+            self.best_x = x
+            self.counter = 0
+        else:
+            self.counter += 1
+        if self.counter >= self.max_steps and not (terminated or truncated):
+            if self.as_terminal:
+                terminated = True
+            else:
+                truncated = True
+            info = dict(info, no_progress=True)  # dict mới, không sửa info của wrapper bên trong
+        return obs, reward, terminated, truncated, info
