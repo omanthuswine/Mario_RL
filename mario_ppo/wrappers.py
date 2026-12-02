@@ -134,10 +134,26 @@ class FrameSkip(gym.Wrapper):
 
     def __init__(self, env, skip=4):
         super().__init__(env)
+        if skip < 1:
+            raise ValueError("skip must be >= 1")
         self.skip = skip
 
     def step(self, action):
-        raise NotImplementedError("TODO: FrameSkip.step")
+        total_reward = None
+        prev_obs = None
+        obs = None
+        terminated = truncated = False
+        info = {}
+        for _ in range(self.skip):
+            prev_obs = obs
+            obs, reward, terminated, truncated, info = self.env.step(action)
+            r = np.asarray(reward, dtype=np.float32)
+            total_reward = r.copy() if total_reward is None else total_reward + r
+            if terminated or truncated:
+                break
+        if prev_obs is not None:
+            obs = np.maximum(prev_obs, obs)
+        return obs, total_reward, terminated, truncated, info
 
 
 class GrayResize(gym.ObservationWrapper):
@@ -151,10 +167,11 @@ class GrayResize(gym.ObservationWrapper):
     def __init__(self, env, size=84):
         super().__init__(env)
         self.size = size
-        raise NotImplementedError("TODO: GrayResize.__init__ (đặt self.observation_space)")
+        self.observation_space = gym.spaces.Box(0, 255, shape=(size, size), dtype=np.uint8)
 
     def observation(self, obs):
-        raise NotImplementedError("TODO: GrayResize.observation")
+        gray = cv2.cvtColor(obs, cv2.COLOR_RGB2GRAY)
+        return cv2.resize(gray, (self.size, self.size), interpolation=cv2.INTER_AREA)
 
 
 class ScalarizeReward(gym.Wrapper):
@@ -168,12 +185,101 @@ class ScalarizeReward(gym.Wrapper):
 
     def __init__(self, env, weights):
         super().__init__(env)
-        raise NotImplementedError("TODO: ScalarizeReward.__init__")
+        reward_space = getattr(env.unwrapped, "reward_space", None)
+        n_obj = reward_space.shape[0] if reward_space is not None else 5
+        w = np.asarray(weights, dtype=np.float32)
+        if w.ndim != 1 or w.shape[0] != n_obj:
+            raise ValueError(f"expected {n_obj} weights, got {w.shape}")
+        self.weights = w
 
     def step(self, action):
-        raise NotImplementedError("TODO: ScalarizeReward.step")
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        vec = np.asarray(reward, dtype=np.float32)
+        info = dict(info, vector_reward=vec.copy())
+        return obs, float(np.dot(self.weights, vec)), terminated, truncated, info
 
 
 # ---------------------------------------------------------------------------------------------------------
 # Wrapper bổ sung của nhóm (tùy chọn) - thêm ở đây
 # ---------------------------------------------------------------------------------------------------------
+
+class FlagBonus(gym.Wrapper):
+    """Cộng thêm phần thưởng `bonus` (đơn vị sau trọng số) khi Mario chạm cờ (info['flag_get']).
+
+    Vì đặt trước ScalarizeReward, cộng bonus / x_weight vào thành phần x_pos (chỉ số 0) của véc-tơ phần thưởng.
+    """
+
+    def __init__(self, env, bonus, x_weight=1.0):
+        super().__init__(env)
+        if bonus != 0.0 and x_weight == 0.0:
+            raise ValueError("x_weight must be non-zero when flag_bonus != 0")
+        self.bonus = float(bonus)
+        self.delta_x = float(bonus) / float(x_weight) if bonus != 0.0 else 0.0
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        if self.delta_x != 0.0 and info.get("flag_get", False):
+            reward = np.array(reward, dtype=np.float32, copy=True)
+            reward[0] += self.delta_x
+        return obs, reward, terminated, truncated, info
+
+
+class NoProgressTruncation(gym.Wrapper):
+    """Kết thúc sớm lượt nếu x_pos cực đại không tăng trong `max_steps` bước liên tiếp.
+
+    Mặc định trả truncated=True để GAE vẫn bootstrap giá trị cuối lượt (Pardo et al., 2018);
+    đặt as_terminal=True (thí nghiệm E3) để coi như kết thúc thật (terminated=True).
+    """
+
+    def __init__(self, env, max_steps, as_terminal=False):
+        super().__init__(env)
+        if max_steps < 1:
+            raise ValueError("max_steps must be >= 1")
+        self.max_steps = int(max_steps)
+        self.as_terminal = bool(as_terminal)
+        self._best_x = None
+        self._stale_steps = 0
+
+    def reset(self, **kwargs):
+        obs, info = self.env.reset(**kwargs)
+        self._best_x = info.get("x_pos")
+        self._stale_steps = 0
+        return obs, info
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        if not (terminated or truncated):
+            x = info.get("x_pos")
+            if x is not None:
+                if self._best_x is None or x > self._best_x:
+                    self._best_x = x
+                    self._stale_steps = 0
+                else:
+                    self._stale_steps += 1
+                    if self._stale_steps >= self.max_steps:
+                        if self.as_terminal:
+                            terminated = True
+                        else:
+                            truncated = True
+        return obs, reward, terminated, truncated, info
+
+
+class StickyAction(gym.Wrapper):
+    """Với xác suất `sticky_prob`, lặp lại hành động của bước trước (Machado et al., 2018)."""
+
+    def __init__(self, env, sticky_prob):
+        super().__init__(env)
+        if not 0.0 <= sticky_prob <= 1.0:
+            raise ValueError("sticky_prob must be in [0, 1]")
+        self.sticky_prob = float(sticky_prob)
+        self._last_action = None
+
+    def reset(self, **kwargs):
+        self._last_action = None
+        return self.env.reset(**kwargs)
+
+    def step(self, action):
+        if self._last_action is not None and self.sticky_prob > 0.0 and self.np_random.random() < self.sticky_prob:
+            action = self._last_action
+        self._last_action = int(action)
+        return self.env.step(action)

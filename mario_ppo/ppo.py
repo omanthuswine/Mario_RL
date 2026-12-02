@@ -28,7 +28,21 @@ def compute_gae(rewards, values, terminated, truncated, final_values, last_value
       - Truy hồi lùi: A_t = delta_t + gamma * lam * (1 - terminated_t) * (1 - truncated_t) * A_{t+1}
         (sau khi kết thúc hoặc bị cắt, bước kế trong bộ đệm thuộc lượt khác).
     """
-    raise NotImplementedError("TODO: compute_gae")
+    advantages = torch.zeros_like(values)
+    next_advantage = torch.zeros_like(last_value)
+    for t in reversed(range(rewards.shape[0])):
+        terminal = terminated[t].bool()
+        cut = truncated[t].bool()
+        next_value = last_value if t == rewards.shape[0] - 1 else values[t + 1]
+        # Autoreset trả quan sát của lượt mới; lượt bị cắt phải dùng quan sát cuối.
+        next_value = torch.where(cut, final_values[t], next_value)
+        next_value = torch.where(terminal, torch.zeros_like(next_value), next_value)
+        delta = rewards[t] + gamma * next_value - values[t]
+        # Cả kết thúc thật lẫn cắt ngắn đều chặn lợi thế của lượt kế tiếp.
+        continuation = torch.where(terminal | cut, torch.zeros_like(next_advantage), next_advantage)
+        next_advantage = delta + gamma * lam * continuation
+        advantages[t] = next_advantage
+    return advantages, advantages + values
 
 
 def clipped_policy_loss(ratio, advantages, clip):
