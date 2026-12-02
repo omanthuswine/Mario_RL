@@ -1,0 +1,27 @@
+{
+  "group": "DIEN_SO_NHOM",
+  "report": "bao-cao/bao-cao.pdf",
+  "slides": "trinh-chieu/trinh-chieu.pptx",
+  "reproduction": "nop-bai/tai-tao.md",
+  "runs": [
+    {
+      "label": "e0-s1",
+      "level": "1-1",
+      "run_dir": "runs/1-1/e0-s1",
+      "checkpoint": "runs/1-1/e0-s1/checkpoints/DIEN_CHECKPOINT.pt",
+      "code_commit": "DIEN_COMMIT_TRUOC_KHI_CHAY",
+      "evaluation": "nop-bai/output/danh-gia/ket-qua-1-1.json",
+      "video": "nop-bai/output/danh-gia/1-1.mp4"
+    },
+    {
+      "label": "b1-s1",
+      "level": "DIEN_MAN_THUONG",
+      "run_dir": "runs/DIEN_MAN_THUONG/tv3-b1-s1",
+      "checkpoint": "runs/DIEN_MAN_THUONG/tv3-b1-s1/checkpoints/DIEN_CHECKPOINT.pt",
+      "code_commit": "DIEN_COMMIT_TRUOC_KHI_CHAY",
+      "evaluation": "nop-bai/output/danh-gia/ket-qua-man-thuong.json",
+      "video": "nop-bai/output/danh-gia/man-thuong.mp4"
+    }
+  ],
+  "support_runs": []
+}
