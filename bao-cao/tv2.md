@@ -20,10 +20,12 @@
 
 | Màn | Lần chạy / Checkpoint nộp | Khác `default.yaml` | Khởi tạo | Số bước | Thời gian | sps | Phần cứng | `flag_rate` (seed 2026) |
 |---|---|---|---|---|---|---|---|---|
-| 1-1 | *(chờ chốt E0)* | `weights=[1,1,2,0,0]`, `ent_coef_end=5e-4`, `flag_bonus=5`, `max_no_progress_steps=150` | Từ đầu | ~5,0M | — | — | — | — |
-| Màn thưởng | *(chờ chốt B1)* | *(theo P1–P3)* | `init_from` / từ đầu | ≤ 10,0M | — | — | — | — |
+| 1-1 | **E0** (`step_004997120.pt`, `configs/1-1-e0.yaml`) | `weights=[1,1,2,0,0]`, `ent_coef_end=5e-4`, `flag_bonus=5`, `max_no_progress_steps=150` | Từ đầu | 4.997.120 | ~3,5 giờ | ~399 | Ryzen 7 7435HS + RTX 4050 | **1,00 (20/20)** |
+| 1-1 | **E2** (`configs/1-1-tv4-e2.yaml`, TV4) | Như E0, giữ cố định `ent_coef=0,01` (`ent_coef_end=null`) | Từ đầu | 1.998.848 | ~1,4 giờ | ~404 | i9-14900HX + RTX 4070 | **0,95 (19/20)** |
+| Màn thưởng | *(chờ chốt B1)* | *(theo P1–P3)* | `init_from` E0 / từ đầu | ≤ 10,0M | — | — | — | — |
 
-- **Thông lượng đo thực tế trên máy TV2** (AMD Ryzen 7 7435HS 8 lõi / 16 luồng, RTX 4050 Laptop 6 GB, RAM 16 GB, Windows 11, 16 môi trường `spawn`, Nature-CNN): đạt **~275–287 sps** với `torch 2.6.0+cu124` trên GPU RTX 4050 (so với ~`150–220 sps` trên `torch+cpu`). Bộ kiểm thử tích hợp toàn kho mã đạt **97/97 bài qua** (bao gồm 5 tệp kiểm thử công khai và toàn bộ kiểm thử bổ sung của nhóm).
+- **Thông lượng & kiểm thử trên máy TV2** (AMD Ryzen 7 7435HS 8 lõi / 16 luồng, RTX 4050 Laptop 6 GB, RAM 16 GB, Windows 11, 16 môi trường `spawn`, Nature-CNN): đạt **~398–416 sps** khi huấn luyện E0 trên `torch 2.6.0+cu124` (tăng hơn 2 lần so với ~`150–220 sps` trên `torch+cpu`).
+- **Đánh giá E0 trên màn `1-1`:** Ngoài kết quả chuẩn Mục 4 **`1,00` (20/20, `mean_x_pos = 3161`)** trên `seed = 2026`, kiểm tra độ vững trên 3 seed bổ sung (`scripts/eval_seeds.py --seeds 1 7 42`, 20 lượt/seed) đạt `seed 1 = 0,95` (19/20), `seed 7 = 1,00` (20/20), `seed 42 = 1,00` (20/20) — tổng **79/80 lượt chạm cờ** (`min = 0,95`, `mean = 0,983`). Đường cong học của E0 lưu tại `bao-cao/hinh/e0-1-1.png`.
 
 ## 4. Thí nghiệm so sánh E1: hệ số chiết khấu γ = 0,99 so với γ = 0,9
 

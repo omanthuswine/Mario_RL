@@ -30,6 +30,11 @@
 ## Lần chạy
 
 - **Demo kiểm tra hệ thống & đo `sps`:**
-  - Lượt chạy demo (`runs/demo/1-1-demo-s1`, cấu hình `configs/1-1-e0.yaml`, 81.920 bước trên `torch 2.15.0+cpu`): tốc độ ~`215–220 sps` đầu lượt, trung bình ~`143–180 sps` khi tính cả đánh giá/video. Lợi tức TB tăng `12.01 → 27.43`, `x_pos` TB tăng `469.6 → 940.3`, `approx_kl` ổn định `0.0020–0.0111`. Đánh giá thử theo giao thức Mục 4 (`seed=2026`, 10 lượt): `x_pos` TB `731.8` (xa nhất `1249`).
-  - Đo lại sau khi chuyển sang **`torch 2.6.0+cu124` (RTX 4050 Laptop GPU)** (`runs/demo/bench-cuda`, 20.480 bước, `device=cuda`): tốc độ tăng lên ổn định **~275–287 sps** (5 triệu bước `E0` ước tính ~5 giờ, 2 triệu bước `E1` ~2 giờ).
-- **E1 (`γ = 0.99`):** đã chuẩn bị sẵn `configs/1-1-tv2-e1.yaml` và bản nháp `bao-cao/tv2.md`.
+  - Lượt chạy demo (`runs/demo/1-1-demo-s1`, cấu hình `configs/1-1-e0.yaml`, 81.920 bước trên `torch 2.15.0+cpu`): tốc độ ~`215–220 sps` đầu lượt, trung bình ~`143–180 sps` khi tính cả đánh giá/video.
+  - Sau khi chuyển sang **`torch 2.6.0+cu124` (RTX 4050 Laptop GPU)** (`device=cuda`): tốc độ chạy thực tế E0 đạt ổn định **~398–416 sps** (5 triệu bước mất khoảng ~3,5 giờ chạy thực).
+- **Baseline E0 (`1-1`, `seed = 1`, `configs/1-1-e0.yaml`, commit `703d31e`):**
+  - Chạy đủ `4.997.120` bước (checkpoint cuối: `runs/1-1/e0-s1/checkpoints/step_004997120.pt`).
+  - Đánh giá định kỳ 5 lượt đạt **1,0 (5/5)** liên tục ở mọi mốc từ 1M đến 5M bước; cuối chạy `ep_return ≈ 106,9–107,2`, `x_pos ≈ 3154–3161`, `entropy ≈ 0,34`, `approx_kl ≈ 0,0`.
+  - **Đánh giá chính thức Mục 4 (`seed = 2026`, 20 lượt):** **`flag_rate = 1,00` (20/20)**, `mean_x_pos = 3161,0`, mỗi lượt đều hoàn thành đúng 272 bước → **VƯỢT** (đạt tối đa 25/25 điểm Phần B). Lưu kết quả JSON tại `nop-bai/ket-qua/1-1-e0/ket-qua-1-1-5M.json`, hình đường cong tại `bao-cao/hinh/e0-1-1.png`.
+  - **Đánh giá đa seed (`scripts/eval_seeds.py --seeds 1 7 42`, 20 lượt/seed):** `seed 1 = 0,95` (19/20, lượt trượt ở `x_pos = 2018`), `seed 7 = 1,00` (20/20), `seed 42 = 1,00` (20/20) → tổng cộng **79/80 lượt chạm cờ** trên 4 seed (`min = 0,95`, `mean = 0,983`). Lưu tại `nop-bai/ket-qua/1-1-e0/eval-seeds-5M.json`.
+- **E1 (`γ = 0,99`):** đã chuẩn bị sẵn `configs/1-1-tv2-e1.yaml` (`1.998.848` bước, `schedule_steps = 4.997.120`) và bàn giao lịch train cho TV4 cùng checkpoint E0 5M.

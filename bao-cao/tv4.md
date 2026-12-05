@@ -1,34 +1,53 @@
-# Phần báo cáo TV4
+# PPO và thí nghiệm E2
 
-## Cài đặt PPO
+## Cài đặt
 
-Mất mát chính sách là âm của trung bình giá trị nhỏ hơn giữa `ratio * A` và `clamp(ratio, 1-eps, 1+eps) * A`. Việc lấy giá trị nhỏ hơn áp dụng cho cả lợi thế dương lẫn âm; nhờ đó PPO hạn chế cả tăng xác suất quá mức với hành động tốt và giảm xác suất quá mức với hành động xấu.
+Policy loss lấy âm của `mean(min(ratio * A, clamp(ratio, 1-eps, 1+eps) * A))`. Value loss dùng MSE, không nhân 1/2; khi bật cắt giá trị thì lấy sai số lớn hơn giữa dự đoán thường và dự đoán đã cắt. Loss tổng cộng thêm `vf_coef * value_loss` và trừ `ent_coef * entropy`.
 
-Critic dùng sai số bình phương trung bình, không nhân 1/2. Khi bật `clip_vloss`, lấy giá trị lớn hơn giữa sai số thông thường và sai số của giá trị đã cắt quanh dự đoán cũ. Mất mát tổng là `policy_loss + vf_coef * value_loss - ent_coef * entropy`.
+Lợi thế được chuẩn hóa theo từng minibatch bằng độ lệch chuẩn tổng thể, cộng `1e-8` ở mẫu số. Returns giữ nguyên. Mỗi epoch xáo lại dữ liệu, cập nhật từng minibatch và cắt chuẩn gradient ở 0.5. Dừng sau epoch nếu KL trung bình vượt `target_kl`.
 
-Lợi thế được chuẩn hóa riêng trên mỗi minibatch bằng độ lệch chuẩn tổng thể (`unbiased=False`), cộng `1e-8` vào mẫu số. Returns giữ nguyên. Cách này cũng tránh NaN khi minibatch chỉ có một mẫu. Các đại lượng thuộc lần thu dữ liệu cũ được giữ cố định, gradient chỉ đi qua đầu ra hiện tại của mạng.
+GAE dùng giá trị quan sát cuối khi truncation, đồng thời ngắt truy hồi sang lượt mới. Terminal không bootstrap và được ưu tiên khi cả hai cờ cùng bật.
 
-Vòng cập nhật xáo dữ liệu ở mỗi epoch, chia thành các minibatch, tính loss, xóa gradient, lan truyền ngược, cắt chuẩn gradient rồi cập nhật optimizer. Ngưỡng cắt mặc định là 0.5. Nếu số mẫu không chia hết, các minibatch có thể lệch nhau một mẫu và vẫn dùng hết dữ liệu. Dừng sớm sau một epoch nếu KL trung bình vượt `target_kl`. Hệ số entropy được đọc từ cấu hình mỗi lần gọi, phục vụ lịch giảm entropy trong vòng huấn luyện.
+Kết quả `pytest -q`: **126 passed**. Bộ kiểm tra gồm ví dụ tính tay, gradient, chuẩn hóa lợi thế, ranh giới lượt, dừng theo KL và pipeline trên giả lập thật. Chạy lại trong môi trường Python riêng với bản mã xuất ra thư mục mới cũng qua đủ 126 bài.
 
-Các chỉ số theo dõi gồm `approx_kl = mean((ratio - 1) - log_ratio)` và `clipfrac = mean(abs(ratio - 1) > eps)`. Hàm trả trung bình policy loss, value loss, entropy, KL, clipfrac trên các minibatch thực sự đã cập nhật, kèm số bước gradient.
+## E2: giữ hệ số entropy 0.01
 
-## Bảng kiểm thử hiện tại
+Giả thuyết: hệ số entropy cố định giúp duy trì khám phá, nhưng có thể làm chính sách ổn định chậm hơn lịch giảm của E0.
 
-Ngày kiểm tra: 26/11/2026. Commit PPO: `8ac89d8`. Môi trường kiểm tra riêng: Python 3.13.7, PyTorch 2.14.0+cpu, pytest 9.2.0.
+E2 giữ các lựa chọn của E0, đổi `ent_coef_end` thành `null` và chạy 488 rollout, tương đương **1.998.848 bước**. `schedule_steps=4997120` giữ cùng lịch lr trên đoạn so sánh. Tại cuối đoạn này, hệ số entropy của E0 theo cấu hình là 0.0062, còn E2 là 0.01.
 
-| Nhóm kiểm tra | Kết quả | Ghi chú |
-|---|---|---|
-| `tests/test_ppo.py` | 10/10 qua | Gồm ví dụ tính tay, gradient, chuẩn hóa, cập nhật và dừng sớm |
-| `tests/test_ppo_update.py` | 9/9 qua | Các trường hợp biên và kiểm tra vòng cập nhật bổ sung |
-| `tests/test_model.py` | 0/5 qua | Mạng vẫn là TODO |
-| `tests/test_gae.py` | 0/8 qua | GAE vẫn là TODO |
-| `tests/test_wrappers.py` | Chưa chạy được | Thiếu `gymnasium` khi thu thập kiểm tra |
-| `tests/test_pipeline.py` | Chưa chạy được | Thiếu `omegaconf` khi thu thập kiểm tra |
+| Thiết lập | Giá trị |
+|---|---|
+| Màn, seed, khởi tạo | 1-1, seed 1, từ đầu |
+| Môi trường × bước mỗi rollout | 16 × 256 |
+| Epoch, minibatch, clip | 4, 8, 0.2 |
+| Gamma, lambda, lr đầu | 0.9, 0.95, 2.5e-4 |
+| Trọng số phần thưởng | [1, 1, 2, 0, 0] |
+| Thưởng cờ, ngưỡng không tiến | 5, 150 bước |
+| Phần cứng | i9-14900HX, RAM 32 GB, RTX 4070 Laptop 8 GB |
+| Thư viện chính | Python 3.12, PyTorch 2.6.0+cu124, NumPy 1.26.4 |
+| Thời gian, tốc độ toàn lần chạy | 1 giờ 22 phút 30 giây, 403.8 bước/giây |
 
-Bảng này là trạng thái trong lúc làm riêng phần PPO, chưa phải kết quả tích hợp để nộp. Cần chạy lại toàn bộ kiểm thử bằng Python 3.10–3.12 với đủ thư viện sau khi ghép các phần của nhóm, rồi thay bảng bằng số liệu cuối. Chưa có lỗi từ một lần huấn luyện thực để phân tích. Phần GAE sẽ được đọc chéo khi TV3 hoàn thành.
+Thời gian trên tính cả khởi tạo, đánh giá định kỳ và ghi video.
 
-## Thí nghiệm E2: entropy cố định
+| Bước checkpoint | Định kỳ 5 lượt | Seed 2026, 20 lượt | x cuối trung bình |
+|---|---|---|---|
+| 503.808 | 2/5 | 16/20 | 2.972,25 |
+| 1.003.520 | 4/5 | 16/20 | 2.891,60 |
+| 1.503.232 | 5/5 | 16/20 | 2.873,80 |
+| 1.998.848 | 5/5 | **19/20** | **3.036,90** |
 
-Giả thuyết: giữ hệ số entropy 0.01 duy trì khám phá lâu hơn, đổi lại có thể làm chậm việc ổn định chính sách so với lịch giảm entropy của E0. E2 dự kiến chạy 2 triệu bước trên 1-1, seed 1, đối chiếu cùng đoạn bước đầu của E0. Các lựa chọn về phần thưởng, mạng, môi trường và lịch lr cần giữ giống nhau.
+Bản cuối đạt flag_rate **0.95**, vượt ngưỡng 0.8 của màn 1-1. Đánh giá dùng nguyên script của đề với 20 lượt, seed 2026. Chạy lại bản cuối trong môi trường Python mới trên cùng máy cho kết quả từng lượt khớp hoàn toàn. JSON đánh giá ở `nop-bai/ket-qua/1-1-e2/`.
 
-Chưa chạy E2 vì còn thiếu phần tích hợp và cấu hình E0 đã chốt. Đặc biệt, lịch lr hiện phụ thuộc tổng ngân sách: chạy E0 3–5 triệu bước và E2 2 triệu bước sẽ làm lr khác nhau ngay trong đoạn so sánh nếu dùng nguyên vòng huấn luyện. Cần thống nhất điểm này trước khi chạy. Kết quả, hình vẽ và kết luận sẽ bổ sung từ log thực tế.
+## Đường cong học
+
+Hình `hinh/tv4-e2.png` dùng trung bình trượt 5 lần cập nhật. Các giá trị sau lấy từ log chưa làm trơn:
+
+- **Lợi tức:** từ 13.33 ở rollout đầu lên 104.98 ở cuối. Tăng rõ trong khoảng 0.2–0.5 triệu bước, sau đó dao động quanh mức cao.
+- **Vị trí x:** từ 509.4 lên 3103.9. Từ khoảng 0.8 triệu bước, trung bình đã gần cuối màn; vẫn có các lượt dừng sớm.
+- **Chạm cờ:** từ 0 lên 0.95 trong 100 lượt huấn luyện cuối. Ba checkpoint đầu cùng đạt 16/20 ở seed 2026, bản cuối tăng lên 19/20.
+- **Entropy:** từ 1.93861 xuống 0.64253, thấp nhất 0.48114. Hệ số cố định không làm entropy của chính sách cố định; chính sách vẫn tập trung dần vào các hành động đã học.
+- **approxKL:** trung bình 0.00821, lớn nhất 0.01943, dưới mức cảnh báo 0.05 của nhóm.
+- **Tỷ lệ cắt:** trung bình 0.09117, dao động 0.01099–0.14294. Một phần mẫu nằm ngoài biên ratio 0.8–1.2.
+
+Cần log E0 trên cùng đoạn bước và cùng seed để kết luận về ảnh hưởng của lịch entropy. Kết quả E2 riêng lẻ chưa xác định được lựa chọn nào tốt hơn.
