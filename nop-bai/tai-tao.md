@@ -1,4 +1,4 @@
-# Chạy lại E2
+# Chạy lại các thí nghiệm TV4
 
 E2 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Cài wheel NES của nhóm trước khi cài các thư viện còn lại:
 
@@ -27,4 +27,23 @@ $env:MKL_NUM_THREADS='2'
 
 Kết quả đã đo: 19/20 lượt chạm cờ. JSON gốc nằm trong `nop-bai/ket-qua/1-1-e2/`.
 
-P3 dùng `configs/3-3-tv4-p3.yaml`. Khi có checkpoint E0, truyền `init_from=<checkpoint>` để nạp trọng số và bắt đầu lại bộ đếm bước; `resume` dành cho tiếp tục một lần chạy đã bị ngắt.
+## P3 trên màn 3-3
+
+Checkpoint và hai log E0 được nhóm phát hành tại [Release E0](https://github.com/omanthuswine/Mario_RL/releases/tag/E0). Đặt checkpoint vào `runs/1-1/e0-s1/checkpoints/step_004997120.pt`; SHA-256 của tệp là `eb8706a7245e71fab4549ee0a2c544954111f984c42fc6cbe15fad3ce76522fa`.
+
+```powershell
+.venv\Scripts\python.exe -m mario_ppo.train --config configs/3-3-tv4-p3.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
+.venv\Scripts\python.exe -m mario_ppo.evaluate --ckpt runs/3-3/tv4-p3-s1/checkpoints/step_000999424.pt --level 3-3 --episodes 20 --seed 2026 --out ket-qua-3-3.json --video 3-3.mp4
+```
+
+P3 chạy 999.424 bước, kết quả 0/20 lượt. `init_from` nạp trọng số và bắt đầu lại optimizer cùng bộ đếm; `resume` dành cho tiếp tục lần chạy đã bị ngắt.
+
+## E1 trên màn 1-1
+
+E1 đổi gamma từ 0.9 thành 0.99, giữ lịch lr và entropy của E0 trên đoạn 1.998.848 bước:
+
+```powershell
+.venv\Scripts\python.exe -m mario_ppo.train --config configs/1-1-tv4-e1.yaml
+```
+
+Mỗi thư mục chạy giữ cấu hình đã dùng. Khi chạy lại để đối chiếu, đặt `run_dir` khác để giữ nguyên log và checkpoint ban đầu.

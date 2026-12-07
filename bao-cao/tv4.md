@@ -73,3 +73,26 @@ Trong đoạn gần 2 triệu bước, hai cấu hình có return, x và tỷ l�
 Đánh giá định kỳ E0 ở bước 2.002.944 nằm sau đoạn so sánh một rollout, nên không coi đó là đúng mốc cuối của E2. Bản E0 5 triệu bước đạt 20/20 là kết quả ở ngân sách lớn hơn; không dùng điểm này để quy toàn bộ chênh lệch cho lịch entropy.
 
 Checkpoint E0 5 triệu bước đã được nạp và đánh giá lại bằng mã hiện tại trên máy TV4: 20/20, toàn bộ x_pos, steps và noop_steps khớp JSON của nhóm. Dữ liệu ba seed bổ sung trong repo có 59/60 lượt thắng; gộp cùng seed 2026 là 79/80, tương đương 0.9875.
+
+## P3: thăm dò màn 3-3
+
+Dùng `configs/3-3-tv4-p3.yaml`, seed 1, khởi tạo trọng số từ E0 4.997.120 bước trên 1-1. `init_from` tạo optimizer mới và đếm lại bước từ 0. Đã chạy **999.424 bước trên 3-3**, gồm 244 rollout và 7.808 bước gradient; phần học trên 1-1 được ghi riêng.
+
+Máy và thư viện như E2. Thời gian cả lần chạy là **31 phút 31.5 giây**, tốc độ **528.4 bước/giây**. Hai lần đánh giá định kỳ tại 503.808 và 999.424 bước đều đạt 0/5, các lượt kết thúc ở x=771.
+
+| Trạng thái trên màn 3-3 | Bước học trên 3-3 | Seed 2026, 20 lượt | x cuối trung bình |
+|---|---:|---:|---:|
+| E0 trước học chuyển giao | 0 | 0/20 | 307.85 |
+| P3 sau học chuyển giao | 999.424 | 0/20 | 771.00 |
+
+![Đường cong P3](hinh/tv4-p3.png)
+
+- Return tăng từ 7.188 lên 22.275 và x từ 311.8 lên 771 trong thống kê huấn luyện. Sau khoảng 0.15 triệu bước, cả hai đường gần như đi ngang; tỷ lệ chạm cờ luôn bằng 0.
+- Entropy cuối là 0.52377. KL lớn nhất 0.06279 xuất hiện ở rollout đầu, sau đó không còn lần nào vượt 0.05; KL trung bình cả lần là 0.00835. Tỷ lệ cắt trung bình 0.08241.
+- Value loss giảm từ 5.83855 xuống 0.00041 nhưng tác tử vẫn không vượt màn. Critic khớp tốt kết quả của hành vi hiện tại chưa đủ để chứng minh chính sách hoàn thành mục tiêu.
+
+Trong video định kỳ checkpoint 503.808, đoạn 5.4–6.0 giây cho thấy Mario đáp xuống bệ thấp, không vượt lên được bệ cao kế tiếp rồi rơi xuống. Đây là quan sát từ một lượt do script chọn, chưa phải thống kê nguyên nhân của mọi lượt.
+
+![Bệ thấp, 5.4 giây](hinh/tv4-p3-5s4.png) ![Rơi xuống, 6.0 giây](hinh/tv4-p3-6s0.png)
+
+P3 đi xa hơn bản E0 chưa học màn này nhưng chưa đạt yêu cầu 0.8. Cần đối chiếu kết quả thăm dò 1-2 và 4-1 trước khi chốt màn thưởng. JSON đánh giá nằm trong `nop-bai/ket-qua/3-3-p3/`.
