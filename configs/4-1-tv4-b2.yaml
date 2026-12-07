@@ -1,0 +1,50 @@
+# B2: màn thưởng 4-1 từ checkpoint E0, seed huấn luyện 2.
+level: "4-1"
+seed: 2
+device: cuda
+run_dir: runs/4-1/tv4-b2-s2
+resume: null
+init_from: ???
+torch_threads: 2
+checkpoint_every: 500_000
+eval_episodes: 5
+eval_max_steps: 3000
+video: true
+
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: true
+  flag_bonus: 5.0
+  max_no_progress_steps: 150
+  no_progress_as_terminal: false
+  sticky_prob: 0.0
+
+model:
+  arch: nature
+
+algo:
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 8
+  update_epochs: 4
+  # 732 rollout, xấp xỉ 3 triệu bước.
+  total_steps: 2_998_272
+  schedule_steps: null
+  lr: 2.5e-4
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.9
+  gae_lambda: 0.95
+  clip_coef: 0.2
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  ent_coef_end: 0.0005
+  vf_coef: 0.25
+  max_grad_norm: 0.5
+  target_kl: null
