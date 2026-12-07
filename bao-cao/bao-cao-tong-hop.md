@@ -1,8 +1,9 @@
 # Báo cáo đồ án cuối kỳ: Dạy Mario vượt màn bằng PPO
 
 **Học phần:** Học tăng cường — Học kỳ 1, năm học 2026–2027  
-**Nhóm thực hiện:** TV1 (Quốc Anh), TV2 (Công Kiên), TV3, TV4  
-**Mục tiêu định dạng:** Bản ghép hoàn chỉnh chuẩn Mục 6 đề bài (xuất PDF ≤ 8 trang). Các mục có nhãn `[CHỜ BỔ SUNG]` sẽ điền ngay khi TV4 hoàn tất chạy màn thưởng (Phần C) và E1.
+**Nhóm thực hiện:** TV1, TV2, TV3, TV4
+
+Bản ghép theo Mục 6 của đề bài, tối đa 8 trang khi xuất PDF.
 
 ---
 
@@ -54,16 +55,18 @@ Chạy trên nhánh `main` (commit `cbaf1e4`, Python 3.11.9, PyTorch `2.6.0+cu12
 
 ## 2. Thiết lập huấn luyện
 
-Tất cả lần chạy dùng chung tập hành động `simple` (7 hành động), kiến trúc `nature`, `num_envs = 16`, `num_steps = 256` (4.096 bước/rollout), `num_epochs = 4`, `num_minibatches = 8`, `clip_eps = 0,2`, `gae_lambda = 0,95`, `lr = 2,5e-4` giảm tuyến tính về 0, `max_grad_norm = 0,5`, `target_kl = 0,05`.
+Tất cả lần chạy trong bảng dùng tập hành động `simple` (7 hành động), kiến trúc `nature`, `num_envs = 16`, `num_steps = 256` (4.096 bước/rollout), `update_epochs = 4`, `num_minibatches = 8`, `clip_eps = 0,2`, `gae_lambda = 0,95`, `lr = 2,5e-4` giảm tuyến tính về 0 và `max_grad_norm = 0,5`.
 
 | Màn | Lần chạy / Config | Khác `default.yaml` | Khởi tạo | Số bước | Thời gian | Tốc độ (sps) | Phần cứng | `flag_rate` (seed 2026) |
 |---|---|---|---|---:|---|---:|---|---:|
 | **1-1** | **E0** (`configs/1-1-e0.yaml`, `step_004997120.pt`) | `weights=[1,1,2,0,0]`, `ent_coef_end=5e-4`, `flag_bonus=5`, `max_no_progress_steps=150` | Từ đầu | 4.997.120 | ~3g 30p | ~399 | Ryzen 7 7435HS + RTX 4050 (6 GB) | **1,00 (20/20)** |
 | 1-1 | **E2** (`configs/1-1-tv4-e2.yaml`, ablation) | Như E0, `ent_coef_end=null` (giữ `ent_coef=0,01`), `schedule_steps=4997120` | Từ đầu | 1.998.848 | 1g 22p | 403,8 | i9-14900HX + RTX 4070 (8 GB) | **0,95 (19/20)** |
 | 1-1 | **E1** (`configs/1-1-tv2-e1.yaml`, ablation) | Như E0, chỉ đổi `gamma=0,99`, `schedule_steps=4997120` | Từ đầu | 1.998.848 | `[CHỜ]` | `[CHỜ]` | i9-14900HX + RTX 4070 | `[CHỜ]` |
-| **Màn thưởng** | **B1** `[CHỜ CHỐT: 3-3 / 1-2 / 4-1]` | `[CHỜ BỔ SUNG]` | `init_from` E0 | ≤ 10.000.000 | `[CHỜ]` | `[CHỜ]` | i9-14900HX + RTX 4070 | `[CHỜ]` |
+| **4-1 (màn thưởng)** | **B2** (`configs/4-1-tv4-b2.yaml`, `step_002998272.pt`) | Seed 2, `gamma=0,9`, `weights=[1,1,2,0,0]`, entropy `0,01 → 0,0005`, `flag_bonus=5`, `max_no_progress_steps=150` | `init_from` E0 `step_004997120.pt` | 2.998.272 | 34 phút 28 giây | ~1.450 | RTX 5090 | **0,95 (19/20)** |
 
-**Kiểm chứng độ vững E0 trên nhiều seed (`scripts/eval_seeds.py --seeds 1 7 42`, 20 lượt/seed):** `seed 1 = 0,95` (19/20), `seed 7 = 1,00` (20/20), `seed 42 = 1,00` (20/20) — tổng **79/80 lượt chạm cờ** trên cả 4 seed (`min = 0,95`, `mean = 0,983`), vượt xa ngưỡng 0,8 của đề.
+B2 chỉ nạp trọng số từ E0 đã học 4.997.120 bước trên 1-1. Optimizer và bộ đếm bước được tạo mới. B2 học 732 rollout trên 4-1, dưới giới hạn 10 triệu bước của đề. Cấu hình thực chạy và dữ liệu đánh giá nằm trong `nop-bai/ket-qua/4-1-b2/`.
+
+**Kiểm chứng độ vững E0 trên nhiều seed (`scripts/eval_seeds.py --seeds 1 7 42`, 20 lượt/seed):** `seed 1 = 0,95` (19/20), `seed 7 = 1,00` (20/20), `seed 42 = 1,00` (20/20). Gộp với seed 2026 được **79/80 lượt chạm cờ** trên 4 seed (`min = 0,95`, `mean = 0,9875`).
 
 ---
 
@@ -79,9 +82,11 @@ Tất cả lần chạy dùng chung tập hành động `simple` (7 hành độn
 - **Entropy:** giảm mượt từ `1,938` xuống `0,543` tại 2,0M bước và `0,339` ở 5,0M bước, cho thấy chính sách chuyển dần từ khám phá sang khai thác ổn định mà không bị sụp entropy sớm.
 - **`approx_kl` và tỉ lệ cắt (`clipfrac`):** trong toàn lần chạy 5M bước, `approx_kl` trung bình `0,0058` (lớn nhất `0,0363`, luôn dưới ngưỡng cảnh báo `0,05`); `clipfrac` trung bình `0,0643` (lớn nhất `0,1513`) và tiến dần về `0` ở cuối chạy khi `lr → 0`, chứng tỏ bước cập nhật PPO luôn nằm trong vùng tin cậy.
 
-### 3.2 Màn thưởng `[CHỜ BỔ SUNG]`
+### 3.2 Màn thưởng 4-1
 
-- `[CHỜ BỔ SUNG: chèn hình đường cong học màn thưởng + nhận xét 6 đại lượng khi TV4 hoàn tất chạy Phần C.]`
+![Đường cong học B2 trên màn 4-1](hinh/tv4-b2-4-1.png)
+
+Lợi tức trung bình tăng từ 14,10 lên 120,77, vị trí cuối trung bình tăng từ 530,2 lên 3.578,2, tỷ lệ chạm cờ trong nhóm lượt huấn luyện gần nhất tăng từ 0 lên 0,99. Entropy giảm từ 0,606 xuống 0,306. `approx_kl` cao nhất là 0,0363 ở rollout đầu. `approx_kl` và `clipfrac` cùng giảm về gần 0 khi lịch giảm tốc độ học tiến tới cuối lần chạy.
 
 ---
 
@@ -129,11 +134,15 @@ Tổng hợp từ 4 mốc checkpoint của E2 (`seed 2026`, 80 lượt) và E0 5
 
 - **Cụm thất bại chính quanh `x ≈ 1959–2022`** (xuất hiện 5 lần ở E2 các mốc 0,5M–1,5M: `1963, 1963, 2018, 2020, 2022`, và cũng là **lượt trượt duy nhất** của E0 5M trong 80 lượt thử đa seed ở `seed = 1, x = 2018`): đây là đoạn chuyển tiếp hố nhảy kèm quái di chuyển ở nửa sau màn `1-1`. Do khởi đầu bằng số bước NOOP ngẫu nhiên (0–30), pha di chuyển của quái bị lệch nhẹ so với quỹ đạo quen thuộc, khiến một sai lệch nhỏ về thời điểm nhảy dẫn tới rơi hố hoặc chạm quái.
 - **Cụm `x ≈ 2471–2476` và `x ≈ 1792–1798` ở giai đoạn đầu (0,5M–1,5M bước):** xuất hiện ở E0 0,5M (`1798, 2476`) và E2 0,5M–1,5M (`1795, 1792, 2471, 2472`) — tương ứng cụm ống nước giữa màn và bậc thang/hố cuối trước cột cờ. Khi huấn luyện dài hơn (tới 2M–5M bước với lịch giảm `lr` và `ent_coef`), cả hai cụm lỗi này biến mất hoàn toàn (`E2 2M` chỉ còn 1 lỗi sớm ở `x = 679`; `E0 5M` đạt `20/20` trên `seed 2026`, `seed 7`, `seed 42`).
-- **Biện pháp đã áp dụng và hiệu quả:** kết hợp `FlagBonus(5)` + `NoProgressTruncation(150)` + lịch giảm `ent_coef` về `5e-4` trên 5M bước giúp nâng tỉ lệ vượt màn từ `0,40` (mốc 0,5M định kỳ) lên **`1,00` (20/20)** trên `seed 2026` và **`0,983`** trung bình trên 4 seed.
+- **Biện pháp đã áp dụng và hiệu quả:** kết hợp `FlagBonus(5)` + `NoProgressTruncation(150)` + lịch giảm `ent_coef` về `5e-4` trên 5M bước giúp nâng tỉ lệ vượt màn từ `0,40` (mốc 0,5M định kỳ) lên **`1,00` (20/20)** trên `seed 2026` và **`0,9875`** trung bình trên 4 seed.
 
-### 5.3 Phân tích thất bại trên màn thưởng `[CHỜ BỔ SUNG]`
+### 5.3 Phân tích thất bại trên màn 4-1
 
-- `[CHỜ BỔ SUNG: histogram x_pos, cụm vị trí chết chính và biện pháp xử lý trên màn thưởng sau khi TV4 hoàn tất Phần C.]`
+![Vị trí cuối của 20 lượt đánh giá B2, seed 2026](hinh/tv4-b2-xpos.png)
+
+Trong đánh giá seed 2026 của checkpoint cuối, 19 lượt kết thúc ở cột cờ (`x=3593`). Lượt 15 dừng ở `x=2115` sau 177 bước. Vị trí cuối khoanh được đoạn cần kiểm tra. Video của script đánh giá ghi lượt chạm cờ đầu tiên, nên nguyên nhân của lượt dừng sớm chưa được xác nhận.
+
+Checkpoint ở 2.002.944 bước đạt 20/20 với seed 2026 nhưng chỉ đạt 15/20 với seed 7. Checkpoint cuối đạt 19/20 trên seed 2026 và 20/20 trên mỗi seed 1, 7, 42, tổng **79/80**, thấp nhất **95%**. Nhóm chọn `step_002998272.pt` vì kết quả đều hơn giữa các seed. Chạy lại checkpoint cuối ở môi trường Python/PyTorch khác cho kết quả 20/20 với seed 2026.
 
 ---
 
@@ -141,7 +150,7 @@ Tổng hợp từ 4 mốc checkpoint của E2 (`seed 2026`, 80 lượt) và E0 5
 
 | Thành viên | Nhiệm vụ chính | Sản phẩm & đóng góp cụ thể |
 |---|---|---|
-| **TV1 (Quốc Anh)** | Tiền xử lý & mẹo huấn luyện | Cài đặt `FrameSkip`, `GrayResize`, `ScalarizeReward`, thiết kế 3 wrapper mẹo (`StickyAction`, `FlagBonus`, `NoProgressTruncation`), 28 kiểm thử wrapper và ghi chú xử lý lỗi đường dẫn tiếng Việt (`ghi-chu/tv1.md`). |
-| **TV2 (Công Kiên)** | Điều phối, mạng, vòng huấn luyện & tích hợp | Cài `ActorCritic` (Nature/IMPALA), bổ sung `ent_coef_end`, `schedule_steps`, `init_from`, sửa `spawn` & dựng wheel `nes-py` cho Windows, viết `plot_curves.py`, tích hợp toàn bộ 4 nhánh lên `main` (`126 passed`), huấn luyện & đánh giá hoàn tất baseline **E0 5M (20/20)**, ghép báo cáo. |
+| **TV1** | Tiền xử lý & mẹo huấn luyện | Cài đặt `FrameSkip`, `GrayResize`, `ScalarizeReward`, thiết kế 3 wrapper mẹo (`StickyAction`, `FlagBonus`, `NoProgressTruncation`), 28 kiểm thử wrapper và ghi chú xử lý lỗi đường dẫn tiếng Việt (`ghi-chu/tv1.md`). |
+| **TV2** | Điều phối, mạng, vòng huấn luyện & tích hợp | Cài `ActorCritic` (Nature/IMPALA), bổ sung `ent_coef_end`, `schedule_steps`, `init_from`, sửa `spawn` & dựng wheel `nes-py` cho Windows, viết `plot_curves.py`, tích hợp toàn bộ 4 nhánh lên `main` (`126 passed`), huấn luyện & đánh giá hoàn tất baseline **E0 5M (20/20)**, ghép báo cáo. |
 | **TV3** | GAE, công cụ đánh giá & phân tích thất bại | Cài `compute_gae` + 12 kiểm thử ranh giới, viết `scripts/eval_seeds.py`, `scripts/plot_xpos.py`, chuẩn bị cấu hình thử nghiệm P1 (`4-1`) / P2 (`1-2`), phát hiện và sửa lỗi OmegaConf `init_from: ???`. |
-| **TV4** | PPO loss/update, đóng gói & huấn luyện nặng | Cài 5 hàm PPO + kiểm thử, viết `nop-bai/dong_goi.py` & quy trình tái lập, chạy hoàn tất thí nghiệm **E2 (19/20)**, phụ trách chạy màn thưởng (Phần C) và E1 trên GPU RTX 4070. |
+| **TV4** | PPO loss/update, đánh giá và đóng gói | Cài 5 hàm PPO và kiểm thử, viết `nop-bai/dong_goi.py`, chạy E1, E2, P3, huấn luyện B2 màn 4-1 và kiểm tra checkpoint nộp trên nhiều seed. |

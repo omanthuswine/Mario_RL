@@ -151,6 +151,10 @@ Trong video định kỳ checkpoint 503.808, đoạn 5.4–6.0 giây cho thấy 
 
 ![Bệ thấp, 5.4 giây](hinh/tv4-p3-5s4.png) ![Rơi xuống, 6.0 giây](hinh/tv4-p3-6s0.png)
 
-P3 đi xa hơn bản E0 chưa học màn này nhưng chưa đạt yêu cầu 0.8. Cần đối chiếu kết quả thăm dò 1-2 và 4-1 trước khi chốt màn thưởng. JSON đánh giá nằm trong `nop-bai/ket-qua/3-3-p3/`.
+P3 đi xa hơn bản E0 chưa học màn này nhưng chưa đạt yêu cầu 0.8. JSON đánh giá nằm trong `nop-bai/ket-qua/3-3-p3/`.
 
 Đã tách mã ở commit `660cf76` sang thư mục khác và chạy lại checkpoint cuối bằng môi trường Python kiểm tra độc lập. Các chỉ số, vị trí x, số bước và chuỗi NOOP của cả 20 lượt đều khớp lần đánh giá ban đầu.
+
+## B2 trên màn thưởng 4-1
+
+Nhóm chốt `step_002998272.pt` làm checkpoint nộp. B2 bắt đầu từ trọng số E0 4.997.120 bước, dùng seed huấn luyện 2 và chạy 2.998.272 bước trên 4-1. Kết quả chính thức với seed 2026 là **19/20**. Các seed 1, 7 và 42 đều đạt 20/20, tổng **79/80** so với 66/80 của lần thăm dò 999.424 bước. Hai lần chạy khác seed huấn luyện và ngân sách, nên so sánh này dùng để chọn checkpoint. Số liệu và phân tích vị trí kết thúc nằm ở [báo cáo tổng hợp](bao-cao-tong-hop.md#53-phân-tích-thất-bại-trên-màn-4-1).

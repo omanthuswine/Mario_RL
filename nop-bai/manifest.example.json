@@ -14,13 +14,13 @@
       "video": "nop-bai/output/danh-gia/1-1.mp4"
     },
     {
-      "label": "b1-s1",
-      "level": "DIEN_MAN_THUONG",
-      "run_dir": "runs/DIEN_MAN_THUONG/tv3-b1-s1",
-      "checkpoint": "runs/DIEN_MAN_THUONG/tv3-b1-s1/checkpoints/DIEN_CHECKPOINT.pt",
-      "code_commit": "DIEN_COMMIT_TRUOC_KHI_CHAY",
-      "evaluation": "nop-bai/output/danh-gia/ket-qua-man-thuong.json",
-      "video": "nop-bai/output/danh-gia/man-thuong.mp4"
+      "label": "b2-s2",
+      "level": "4-1",
+      "run_dir": "runs/4-1/tv4-b2-s2",
+      "checkpoint": "runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt",
+      "code_commit": "ae563d4",
+      "evaluation": "nop-bai/ket-qua/4-1-b2/ket-qua-4-1.json",
+      "video": "runs/4-1/tv4-b2-s2/evaluation/step_002998272.mp4"
     }
   ],
   "support_runs": []
