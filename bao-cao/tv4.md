@@ -8,7 +8,7 @@ Lợi thế được chuẩn hóa theo từng minibatch bằng độ lệch chu�
 
 GAE dùng giá trị quan sát cuối khi truncation, đồng thời ngắt truy hồi sang lượt mới. Terminal không bootstrap và được ưu tiên khi cả hai cờ cùng bật.
 
-Kết quả `pytest -q`: **126 passed**. Bộ kiểm tra gồm ví dụ tính tay, gradient, chuẩn hóa lợi thế, ranh giới lượt, dừng theo KL và pipeline trên giả lập thật. Chạy lại trong môi trường Python riêng với bản mã xuất ra thư mục mới cũng qua đủ 126 bài.
+Kết quả `pytest -q`: **128 passed**. Bộ kiểm tra gồm ví dụ tính tay, gradient, chuẩn hóa lợi thế, ranh giới lượt, dừng theo KL và pipeline trên giả lập thật. Cấu hình E1 và E2 được kiểm tra để giữ các lựa chọn còn lại của E0.
 
 ## E2: giữ hệ số entropy 0.01
 
@@ -50,4 +50,26 @@ Hình `hinh/tv4-e2.png` dùng trung bình trượt 5 lần cập nhật. Các gi
 - **approxKL:** trung bình 0.00821, lớn nhất 0.01943, dưới mức cảnh báo 0.05 của nhóm.
 - **Tỷ lệ cắt:** trung bình 0.09117, dao động 0.01099–0.14294. Một phần mẫu nằm ngoài biên ratio 0.8–1.2.
 
-Cần log E0 trên cùng đoạn bước và cùng seed để kết luận về ảnh hưởng của lịch entropy. Kết quả E2 riêng lẻ chưa xác định được lựa chọn nào tốt hơn.
+## So sánh E0–E2 trên cùng ngân sách
+
+Log E0 lấy từ bản phát hành `E0` của repo, đã kiểm tra SHA-256. Chỉ lấy 488 rollout đầu đến đúng bước 1.998.848 để ghép với E2; mỗi dòng của hai log có cùng `global_step`.
+
+![E0 và E2 trên cùng đoạn bước](hinh/tv4-e0-e2.png)
+
+| Chỉ số | E0 | E2 |
+|---|---:|---:|
+| Return cuối đoạn, TB 100 lượt | 105.054 | 104.976 |
+| x cuối đoạn, TB 100 lượt | 3105.7 | 3103.9 |
+| Chạm cờ khi huấn luyện | 0.95 | 0.95 |
+| Entropy cuối đoạn | 0.54272 | 0.64253 |
+| Hệ số entropy dùng ở lần cập nhật cuối đoạn | 0.006208 | 0.01 |
+| lr dùng ở lần cập nhật cuối đoạn | 0.0001502049 | 0.0001502049 |
+| approxKL trung bình | 0.008347 | 0.008212 |
+| approxKL lớn nhất | 0.03630 | 0.01943 |
+| Tỷ lệ cắt trung bình | 0.091193 | 0.091175 |
+
+Trong đoạn gần 2 triệu bước, hai cấu hình có return, x và tỷ lệ chạm cờ gần nhau. E0 có entropy thấp hơn ở cuối đoạn, còn E2 giữ mức khám phá cao hơn. Chưa thấy lợi ích rõ về tỷ lệ thắng khi giữ hệ số cố định. Đây là kết quả một seed trên hai máy, cần thêm seed để đánh giá độ ổn định của chênh lệch.
+
+Đánh giá định kỳ E0 ở bước 2.002.944 nằm sau đoạn so sánh một rollout, nên không coi đó là đúng mốc cuối của E2. Bản E0 5 triệu bước đạt 20/20 là kết quả ở ngân sách lớn hơn; không dùng điểm này để quy toàn bộ chênh lệch cho lịch entropy.
+
+Checkpoint E0 5 triệu bước đã được nạp và đánh giá lại bằng mã hiện tại trên máy TV4: 20/20, toàn bộ x_pos, steps và noop_steps khớp JSON của nhóm. Dữ liệu ba seed bổ sung trong repo có 59/60 lượt thắng; gộp cùng seed 2026 là 79/80, tương đương 0.9875.
