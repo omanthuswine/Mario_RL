@@ -1,0 +1,53 @@
+# Cấu hình màn ngoài danh sách (+10 điểm thưởng Mục 5): màn 7-1.
+# Học chuyển giao từ checkpoint E0 5M trên 1-1:
+#   python -m mario_ppo.train --config configs/7-1-bonus.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
+# Lý do chọn 7-1: màn chạy-nhảy ngoài trời gần với 1-1 (thuận lợi cho chuyển giao),
+# tránh mê cung/thang máy lặp như 4-2. Ngân sách 4.997.120 bước (dưới trần 10M).
+level: "7-1"
+seed: 1
+device: auto
+run_dir: runs/7-1/bonus-s1
+resume: null
+init_from: ???
+torch_threads: 2
+checkpoint_every: 500_000
+eval_episodes: 5
+eval_max_steps: 3000
+video: true
+
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: true
+  flag_bonus: 5.0
+  max_no_progress_steps: 150
+  no_progress_as_terminal: false
+  sticky_prob: 0.0
+
+model:
+  arch: nature
+
+algo:
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 8
+  update_epochs: 4
+  total_steps: 4_997_120
+  schedule_steps: 4_997_120
+  lr: 2.5e-4
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.9
+  gae_lambda: 0.95
+  clip_coef: 0.2
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  ent_coef_end: 0.0005
+  vf_coef: 0.25
+  max_grad_norm: 0.5
+  target_kl: null
