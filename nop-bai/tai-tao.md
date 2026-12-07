@@ -44,7 +44,16 @@ E1 đổi gamma từ 0.9 thành 0.99, giữ lịch lr và entropy của E0 trên
 
 ```powershell
 .venv\Scripts\python.exe -m mario_ppo.train --config configs/1-1-tv4-e1.yaml
+.venv\Scripts\python.exe -m mario_ppo.evaluate --ckpt runs/1-1/tv4-e1-s1/checkpoints/step_001998848.pt --level 1-1 --episodes 20 --seed 2026 --out ket-qua-e1.json --video e1.mp4
 ```
+
+Checkpoint cuối E1 đạt 19/20 lượt với seed 2026. Đánh giá nhiều seed cho một checkpoint dùng script của TV3:
+
+```powershell
+.venv\Scripts\python.exe scripts/eval_seeds.py --ckpt runs/1-1/tv4-e1-s1/checkpoints/step_001998848.pt --level 1-1 --seeds 1 7 42 --episodes 20 --out eval-seeds-e1.json
+```
+
+E1 cuối đạt 16/20, 17/20, 20/20 ở các seed 1, 7, 42; E2 cuối đạt 19/20, 18/20, 20/20. JSON đầy đủ được giữ trong thư mục kết quả tương ứng. Đây là các seed đánh giá, cả hai thí nghiệm mới có một seed huấn luyện.
 
 Mỗi thư mục chạy giữ cấu hình đã dùng. Khi chạy lại để đối chiếu, đặt `run_dir` khác để giữ nguyên log và checkpoint ban đầu.
 
@@ -54,6 +63,7 @@ Các thư mục `nop-bai/ket-qua/` giữ cấu hình thực tế, `progress.csv`
 
 ```powershell
 .venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e2 --labels E0 E2 --max-steps 1998848 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-e0-e2.png
+.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e1 nop-bai/ket-qua/1-1-e2 --labels E0 E1 E2 --max-steps 1998848 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --title 'E0, E1 and E2 | 1-1, seed 1' --out bao-cao/hinh/tv4-e0-e1-e2.png
 .venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/3-3-p3 --labels P3 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-p3.png
 .venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/3-3-p3/e0-truoc-khi-hoc-3-3.json nop-bai/ket-qua/3-3-p3/step_000999424.json --bins 15 --out bao-cao/hinh/tv4-p3-xpos.png
 ```

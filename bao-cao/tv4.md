@@ -51,6 +51,8 @@ Thời gian trên tính cả khởi tạo, đánh giá định kỳ và ghi vide
 
 Bản cuối đạt flag_rate **0.95**, vượt ngưỡng 0.8 của màn 1-1. Đánh giá dùng nguyên script của đề với 20 lượt, seed 2026. Chạy lại bản cuối trong môi trường Python mới trên cùng máy cho kết quả từng lượt khớp hoàn toàn. JSON đánh giá ở `nop-bai/ket-qua/1-1-e2/`.
 
+Ba seed đánh giá bổ sung 1, 7, 42 lần lượt đạt 19/20, 18/20 và 20/20. Tính cùng seed 2026 là **76/80 lượt**, tỷ lệ thấp nhất trên bốn seed là **0.90**. E2 có thể dùng làm checkpoint dự phòng 1-1.
+
 ## Đường cong học
 
 Hình `hinh/tv4-e2.png` dùng trung bình trượt 5 lần cập nhật. Các giá trị sau lấy từ log chưa làm trơn:
@@ -62,29 +64,67 @@ Hình `hinh/tv4-e2.png` dùng trung bình trượt 5 lần cập nhật. Các gi
 - **approxKL:** trung bình 0.00821, lớn nhất 0.01943, dưới mức cảnh báo 0.05 của nhóm.
 - **Tỷ lệ cắt:** trung bình 0.09117, dao động 0.01099–0.14294. Một phần mẫu nằm ngoài biên ratio 0.8–1.2.
 
-## So sánh E0–E2 trên cùng ngân sách
+## E1: gamma 0.99
 
-Log E0 lấy từ bản phát hành `E0` của repo, đã kiểm tra SHA-256. Chỉ lấy 488 rollout đầu đến đúng bước 1.998.848 để ghép với E2; mỗi dòng của hai log có cùng `global_step`.
+Giả thuyết: gamma cao hơn có thể giữ tín hiệu phần thưởng xa tốt hơn, nhưng cũng làm thay đổi bài toán ước lượng giá trị. E1 dùng `configs/1-1-tv4-e1.yaml`, seed huấn luyện 1, khởi tạo từ đầu ở commit `318458e`. Trên đoạn đối chứng 1.998.848 bước, E1 giữ thiết lập E0 và chỉ đổi gamma từ 0.9 thành 0.99; lịch lr và hệ số entropy vẫn tính theo 4.997.120 bước.
 
-![E0 và E2 trên cùng đoạn bước](hinh/tv4-e0-e2.png)
+Trong mã hiện tại, gamma được dùng cho cả GAE và `NormalizeReward`. Lợi tức trong log lấy từ `RecordEpisodeStatistics` trước bước chuẩn hóa phần thưởng, nên các đường return vẫn cùng đơn vị. Thí nghiệm này chưa tách riêng hai tác động của gamma.
 
-| Chỉ số | E0 | E2 |
-|---|---:|---:|
-| Return cuối đoạn, TB 100 lượt | 105.054 | 104.976 |
-| x cuối đoạn, TB 100 lượt | 3105.7 | 3103.9 |
-| Chạm cờ khi huấn luyện | 0.95 | 0.95 |
-| Entropy cuối đoạn | 0.54272 | 0.64253 |
-| Hệ số entropy dùng ở lần cập nhật cuối đoạn | 0.006208 | 0.01 |
-| lr dùng ở lần cập nhật cuối đoạn | 0.0001502049 | 0.0001502049 |
-| approxKL trung bình | 0.008347 | 0.008212 |
-| approxKL lớn nhất | 0.03630 | 0.01943 |
-| Tỷ lệ cắt trung bình | 0.091193 | 0.091175 |
+E1 hoàn thành 488 rollout, 15.616 bước gradient trên cùng máy và bộ thư viện như E2. Thời gian cả lần chạy **42 phút 57 giây**, tốc độ **775.6 bước/giây**, tính cả đánh giá định kỳ và ghi video.
 
-Trong đoạn gần 2 triệu bước, hai cấu hình có return, x và tỷ lệ chạm cờ gần nhau. E0 có entropy thấp hơn ở cuối đoạn, còn E2 giữ mức khám phá cao hơn. Chưa thấy lợi ích rõ về tỷ lệ thắng khi giữ hệ số cố định. Đây là kết quả một seed trên hai máy, cần thêm seed để đánh giá độ ổn định của chênh lệch.
+Return tăng từ 13.338 lên 104.515, x từ 509.4 lên 3097.1; tỷ lệ chạm cờ trong 100 lượt huấn luyện cuối là 0.93. Entropy giảm từ 1.93803 xuống 0.73136, thấp nhất 0.72171. KL lớn nhất 0.01418, không vượt mức cảnh báo 0.05; tỷ lệ cắt trung bình 0.09883. Value loss từ 1.59467 xuống 0.00499. Không có chỉ số NaN hay vô hạn trong log.
+
+| Bước checkpoint | Định kỳ 5 lượt | Seed 2026, 20 lượt | x cuối trung bình |
+|---|---|---|---|
+| 503.808 | 0/5 | 6/20 | 2.356,60 |
+| 1.003.520 | 2/5 | 14/20 | 2.792,10 |
+| 1.503.232 | 3/5 | **20/20** | **3.161,00** |
+| 1.998.848 | 5/5 | **19/20** | **3.141,05** |
+
+Checkpoint cuối vượt ngưỡng 0.8 của màn 1-1. Đã chạy lại bằng mã tách từ commit `318458e` và môi trường Python kiểm tra độc lập; mọi chỉ số cùng dữ liệu của 20 lượt đều khớp. Cả bốn checkpoint đã qua đối chiếu cấu hình, log, JSON và video bằng công cụ đóng gói. Dữ liệu ở `nop-bai/ket-qua/1-1-e1/`.
+
+Checkpoint 1.503.232 đạt 20/20 với seed 2026 nhưng chỉ đạt 15/20, 16/20 và 19/20 trên các seed đánh giá 1, 7, 42. Tính cùng seed 2026 là 70/80 lượt, thấp nhất 0.75. Vì vậy không chọn checkpoint chỉ dựa vào điểm cao nhất ở một seed.
+
+Checkpoint cuối đạt 16/20, 17/20 và 20/20 ở ba seed bổ sung, tổng cộng **72/80 lượt** trên cả bốn seed. Tỷ lệ thấp nhất **0.80** vừa bằng ngưỡng yêu cầu, còn biên an toàn thấp hơn E2 và E0.
+
+## So sánh E0, E1 và E2 trên cùng ngân sách
+
+Log E0 lấy từ bản phát hành `E0` của repo, đã kiểm tra SHA-256. Chỉ lấy 488 rollout đầu đến đúng bước 1.998.848 để ghép với E1 và E2; mỗi dòng của ba log có cùng `global_step`. Hình làm trơn 5 lần cập nhật, bảng dùng số liệu chưa làm trơn.
+
+![E0, E1 và E2 trên cùng đoạn bước](hinh/tv4-e0-e1-e2.png)
+
+| Chỉ số | E0 | E1 | E2 |
+|---|---:|---:|---:|
+| Return cuối đoạn, TB 100 lượt | 105.054 | 104.515 | 104.976 |
+| x cuối đoạn, TB 100 lượt | 3105.7 | 3097.1 | 3103.9 |
+| Chạm cờ khi huấn luyện | 0.95 | 0.93 | 0.95 |
+| Entropy cuối đoạn | 0.54272 | 0.73136 | 0.64253 |
+| Hệ số entropy dùng ở lần cập nhật cuối đoạn | 0.006208 | 0.006208 | 0.01 |
+| lr dùng ở lần cập nhật cuối đoạn | 0.0001502049 | 0.0001502049 | 0.0001502049 |
+| approxKL trung bình | 0.008347 | 0.008047 | 0.008212 |
+| approxKL lớn nhất | 0.03630 | 0.01418 | 0.01943 |
+| Tỷ lệ cắt trung bình | 0.091193 | 0.098835 | 0.091175 |
+
+Trong đoạn gần 2 triệu bước, E0 và E2 có return, x và tỷ lệ chạm cờ gần nhau. E0 có entropy thấp hơn ở cuối đoạn, còn E2 giữ mức khám phá cao hơn. Chưa thấy lợi ích rõ về tỷ lệ thắng khi giữ hệ số cố định. Đây là kết quả một seed huấn luyện trên hai máy, cần thêm seed để đánh giá độ ổn định của chênh lệch.
+
+E1 tăng return, x và tỷ lệ chạm cờ chậm hơn E0 ở đoạn đầu, sau đó tiến gần mức của đối chứng. Entropy cuối đoạn của E1 cao nhất trong ba cấu hình. Chưa thấy lợi ích rõ của gamma 0.99 ở ngân sách này; cần thêm seed huấn luyện trước khi kết luận về độ ổn định.
 
 Đánh giá định kỳ E0 ở bước 2.002.944 nằm sau đoạn so sánh một rollout, nên không coi đó là đúng mốc cuối của E2. Bản E0 5 triệu bước đạt 20/20 là kết quả ở ngân sách lớn hơn; không dùng điểm này để quy toàn bộ chênh lệch cho lịch entropy.
 
 Checkpoint E0 5 triệu bước đã được nạp và đánh giá lại bằng mã hiện tại trên máy TV4: 20/20, toàn bộ x_pos, steps và noop_steps khớp JSON của nhóm. Dữ liệu ba seed bổ sung trong repo có 59/60 lượt thắng; gộp cùng seed 2026 là 79/80, tương đương 0.9875.
+
+## Độ ổn định các checkpoint 1-1
+
+Bảng dùng để chọn checkpoint, với số bước huấn luyện ghi riêng; không dùng chênh lệch giữa E0 5 triệu bước và các bản ngắn hơn để kết luận về từng siêu tham số. Kết quả E0 lấy từ nhóm, đã kiểm tra lại seed 2026 trên máy TV4.
+
+| Checkpoint | Bước huấn luyện | Seed 2026 | Seed 1 | Seed 7 | Seed 42 | Thấp nhất |
+|---|---:|---:|---:|---:|---:|---:|
+| E0 cuối | 4.997.120 | 20/20 | 19/20 | 20/20 | 20/20 | 0.95 |
+| E1 trung gian | 1.503.232 | 20/20 | 15/20 | 16/20 | 19/20 | 0.75 |
+| E1 cuối | 1.998.848 | 19/20 | 16/20 | 17/20 | 20/20 | 0.80 |
+| E2 cuối | 1.998.848 | 19/20 | 19/20 | 18/20 | 20/20 | 0.90 |
+
+E0 vẫn là lựa chọn nộp 1-1; E2 là bản dự phòng. Các seed ở bảng là seed đánh giá của checkpoint huấn luyện với seed 1, chưa thay thế lần huấn luyện bằng seed thứ hai.
 
 ## P3: thăm dò màn 3-3
 
