@@ -1,4 +1,4 @@
-# PPO và thí nghiệm E2
+# PPO và các thí nghiệm TV4
 
 ## Cài đặt
 
@@ -9,6 +9,18 @@ Lợi thế được chuẩn hóa theo từng minibatch bằng độ lệch chu�
 GAE dùng giá trị quan sát cuối khi truncation, đồng thời ngắt truy hồi sang lượt mới. Terminal không bootstrap và được ưu tiên khi cả hai cờ cùng bật.
 
 Kết quả `pytest -q`: **128 passed**. Bộ kiểm tra gồm ví dụ tính tay, gradient, chuẩn hóa lợi thế, ranh giới lượt, dừng theo KL và pipeline trên giả lập thật. Cấu hình E1 và E2 được kiểm tra để giữ các lựa chọn còn lại của E0.
+
+| Nhóm kiểm tra | Số ca đạt |
+|---|---:|
+| Wrapper và mẹo huấn luyện | 10 |
+| Mạng Nature-CNN, IMPALA-CNN | 11 |
+| GAE và ranh giới lượt | 12 |
+| Mất mát và cập nhật PPO | 19 |
+| Vòng huấn luyện và pipeline | 10 |
+| Đánh giá nhiều seed và biểu đồ x | 30 |
+| Cấu hình thí nghiệm TV3, TV4 | 17 |
+| Kiểm tra và đóng gói bài nộp | 19 |
+| **Tổng** | **128** |
 
 ## E2: giữ hệ số entropy 0.01
 
@@ -91,8 +103,14 @@ Máy và thư viện như E2. Thời gian cả lần chạy là **31 phút 31.5 
 - Entropy cuối là 0.52377. KL lớn nhất 0.06279 xuất hiện ở rollout đầu, sau đó không còn lần nào vượt 0.05; KL trung bình cả lần là 0.00835. Tỷ lệ cắt trung bình 0.08241.
 - Value loss giảm từ 5.83855 xuống 0.00041 nhưng tác tử vẫn không vượt màn. Critic khớp tốt kết quả của hành vi hiện tại chưa đủ để chứng minh chính sách hoàn thành mục tiêu.
 
+![Vị trí kết thúc trước và sau P3](hinh/tv4-p3-xpos.png)
+
+Trước khi học trên 3-3, vị trí cuối của 20 lượt nằm trong khoảng 288–333. Sau P3, cả 20 lượt đều kết thúc ở x=771 sau 65 bước tác tử. Phân bố này cho thấy chính sách lặp lại cùng điểm kẹt; riêng x cuối lượt chưa xác định được nguyên nhân thất bại.
+
 Trong video định kỳ checkpoint 503.808, đoạn 5.4–6.0 giây cho thấy Mario đáp xuống bệ thấp, không vượt lên được bệ cao kế tiếp rồi rơi xuống. Đây là quan sát từ một lượt do script chọn, chưa phải thống kê nguyên nhân của mọi lượt.
 
 ![Bệ thấp, 5.4 giây](hinh/tv4-p3-5s4.png) ![Rơi xuống, 6.0 giây](hinh/tv4-p3-6s0.png)
 
 P3 đi xa hơn bản E0 chưa học màn này nhưng chưa đạt yêu cầu 0.8. Cần đối chiếu kết quả thăm dò 1-2 và 4-1 trước khi chốt màn thưởng. JSON đánh giá nằm trong `nop-bai/ket-qua/3-3-p3/`.
+
+Đã tách mã ở commit `660cf76` sang thư mục khác và chạy lại checkpoint cuối bằng môi trường Python kiểm tra độc lập. Các chỉ số, vị trí x, số bước và chuỗi NOOP của cả 20 lượt đều khớp lần đánh giá ban đầu.

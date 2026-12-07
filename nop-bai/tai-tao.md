@@ -1,6 +1,6 @@
 # Chạy lại các thí nghiệm TV4
 
-E2 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Cài wheel NES của nhóm trước khi cài các thư viện còn lại:
+Các lần chạy TV4 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Cài wheel NES của nhóm trước khi cài các thư viện còn lại:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -47,3 +47,13 @@ E1 đổi gamma từ 0.9 thành 0.99, giữ lịch lr và entropy của E0 trên
 ```
 
 Mỗi thư mục chạy giữ cấu hình đã dùng. Khi chạy lại để đối chiếu, đặt `run_dir` khác để giữ nguyên log và checkpoint ban đầu.
+
+## Vẽ lại hình từ dữ liệu đã có
+
+Các thư mục `nop-bai/ket-qua/` giữ cấu hình thực tế, `progress.csv`, `evals.csv` và JSON đánh giá. CSV E0 lấy nguyên từ Release E0; cấu hình E0 trích từ checkpoint của bản phát hành đó. Hình so sánh chỉ dùng đoạn đầu đến 1.998.848 bước.
+
+```powershell
+.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e2 --labels E0 E2 --max-steps 1998848 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-e0-e2.png
+.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/3-3-p3 --labels P3 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-p3.png
+.venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/3-3-p3/e0-truoc-khi-hoc-3-3.json nop-bai/ket-qua/3-3-p3/step_000999424.json --bins 15 --out bao-cao/hinh/tv4-p3-xpos.png
+```
