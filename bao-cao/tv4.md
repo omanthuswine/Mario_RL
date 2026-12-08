@@ -158,3 +158,7 @@ P3 đi xa hơn bản E0 chưa học màn này nhưng chưa đạt yêu cầu 0.8
 ## B2 trên màn thưởng 4-1
 
 Nhóm chốt `step_002998272.pt` làm checkpoint nộp. B2 bắt đầu từ trọng số E0 4.997.120 bước, dùng seed huấn luyện 2 và chạy 2.998.272 bước trên 4-1. Kết quả chính thức với seed 2026 là **19/20**. Các seed 1, 7 và 42 đều đạt 20/20, tổng **79/80** so với 66/80 của lần thăm dò 999.424 bước. Hai lần chạy khác seed huấn luyện và ngân sách, nên so sánh này dùng để chọn checkpoint. Số liệu và phân tích vị trí kết thúc nằm ở [báo cáo tổng hợp](bao-cao-tong-hop.md#53-phân-tích-thất-bại-trên-màn-4-1).
+
+## Màn cộng điểm 7-1
+
+Nhóm chốt `step_009998336.pt` cho 7-1. Màn này học từ E0, với các mốc 999.424, 4.997.120, 6.995.968 và 9.998.336 bước trên 7-1. Trên seed 2026, số lượt chạm cờ lần lượt là 7/20, 16/20, 18/20 và 19/20. Bản cuối đạt **144/160 lượt trên tám seed**, thấp nhất 16/20. [Cấu hình và các bước tái tạo](../nop-bai/tai-tao.md#7-1-nộp-phần-cộng-điểm).

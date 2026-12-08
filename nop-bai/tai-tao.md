@@ -73,6 +73,27 @@ python -m mario_ppo.evaluate --ckpt runs/4-1/tv4-b2-s2/checkpoints/step_00299827
 
 Số liệu báo cáo là 19/20 ở seed 2026 và 20/20 ở từng seed 1, 7, 42. Cấu hình thực chạy, hai CSV và JSON đánh giá nằm ở `nop-bai/ket-qua/4-1-b2/`.
 
+## 7-1 nộp phần cộng điểm
+
+7-1 huấn luyện bằng mã ở commit `83ab4f7`, cùng phiên bản Python, PyTorch và giả lập như B2. Lần đầu dùng E0 theo đường dẫn ở phần P3. Ba lần sau dùng `resume` với checkpoint cùng màn. Chạy từ gốc repo:
+
+```bash
+python -m mario_ppo.train --config configs/7-1-bonus.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt run_dir=runs/7-1/tv4-7-1-e0-s1 device=cuda algo.total_steps=999424
+python -m mario_ppo.train --config runs/7-1/tv4-7-1-e0-s1/config.yaml resume=runs/7-1/tv4-7-1-e0-s1/checkpoints/step_000999424.pt run_dir=runs/7-1/tv4-7-1-5m-s1 algo.total_steps=4997120
+python -m mario_ppo.train --config runs/7-1/tv4-7-1-5m-s1/config.yaml resume=runs/7-1/tv4-7-1-5m-s1/checkpoints/step_004997120.pt run_dir=runs/7-1/tv4-7-1-7m-s1 algo.total_steps=6995968 algo.schedule_steps=6995968 algo.lr=0.000105 algo.ent_coef=0.00225 algo.ent_coef_end=0.0005
+python -m mario_ppo.train --config runs/7-1/tv4-7-1-7m-s1/config.yaml resume=runs/7-1/tv4-7-1-7m-s1/checkpoints/step_006995968.pt run_dir=runs/7-1/tv4-7-1-10m-s1 algo.total_steps=9998336 algo.schedule_steps=9998336 algo.gamma=0.95 algo.lr=0.00025 algo.ent_coef=0.0055 algo.ent_coef_end=0.0005
+```
+
+Để nối đường cong như trong báo cáo, trước mỗi lệnh `resume`, chép `progress.csv` và `evals.csv` từ thư mục của đoạn trước sang `run_dir` mới để chương trình ghi thêm vào cuối. `manifest.example.json` ghi checkpoint nộp và ba checkpoint trung gian cần khi tái tạo từ từng mốc. Có thể giải nén các gói 7-1 lần lượt vào các thư mục `tv4-7-1-e0-s1`, `tv4-7-1-5m-s1`, `tv4-7-1-7m-s1` và `tv4-7-1-10m-s1` trong `runs/7-1/`.
+
+SHA-256 của `step_009998336.pt` là `8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18`. Lệnh đánh giá theo Mục 4:
+
+```bash
+python -m mario_ppo.evaluate --ckpt runs/7-1/tv4-7-1-10m-s1/checkpoints/step_009998336.pt --level 7-1 --episodes 20 --seed 2026 --out ket-qua-7-1.json --video 7-1.mp4
+```
+
+Kết quả báo cáo là 19/20 ở seed 2026. JSON gốc, kết quả từng seed bổ sung và hai CSV nằm trong `nop-bai/ket-qua/7-1/`.
+
 ## Vẽ lại hình từ dữ liệu đã có
 
 Các thư mục `nop-bai/ket-qua/` giữ cấu hình thực tế, `progress.csv`, `evals.csv` và JSON đánh giá. CSV E0 lấy nguyên từ Release E0; cấu hình E0 trích từ checkpoint của bản phát hành đó. Hình so sánh chỉ dùng đoạn đầu đến 1.998.848 bước.
@@ -84,4 +105,5 @@ Các thư mục `nop-bai/ket-qua/` giữ cấu hình thực tế, `progress.csv`
 .venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/3-3-p3/e0-truoc-khi-hoc-3-3.json nop-bai/ket-qua/3-3-p3/step_000999424.json --bins 15 --out bao-cao/hinh/tv4-p3-xpos.png
 .venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/4-1-b2 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-b2-4-1.png
 .venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/4-1-b2/ket-qua-4-1.json --bins 15 --out bao-cao/hinh/tv4-b2-xpos.png
+.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/7-1 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-7-1.png
 ```

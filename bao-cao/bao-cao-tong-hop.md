@@ -63,8 +63,11 @@ Tất cả lần chạy trong bảng dùng tập hành động `simple` (7 hành
 | 1-1 | **E2** (`configs/1-1-tv4-e2.yaml`, ablation) | Như E0, `ent_coef_end=null` (giữ `ent_coef=0,01`), `schedule_steps=4997120` | Từ đầu | 1.998.848 | 1g 22p | 403,8 | i9-14900HX + RTX 4070 (8 GB) | **0,95 (19/20)** |
 | 1-1 | **E1** (`configs/1-1-tv2-e1.yaml`, ablation) | Như E0, chỉ đổi `gamma=0,99`, `schedule_steps=4997120` | Từ đầu | 1.998.848 | `[CHỜ]` | `[CHỜ]` | i9-14900HX + RTX 4070 | `[CHỜ]` |
 | **4-1 (màn thưởng)** | **B2** (`configs/4-1-tv4-b2.yaml`, `step_002998272.pt`) | Seed 2, `gamma=0,9`, `weights=[1,1,2,0,0]`, entropy `0,01 → 0,0005`, `flag_bonus=5`, `max_no_progress_steps=150` | `init_from` E0 `step_004997120.pt` | 2.998.272 | 34 phút 28 giây | ~1.450 | RTX 5090 | **0,95 (19/20)** |
+| **7-1 (cộng điểm)** | `step_009998336.pt`, cấu hình lưu trong `nop-bai/ket-qua/7-1/` | Seed 1, cùng tiền xử lý và phần thưởng với B2, `gamma=0,9` ở ba đoạn đầu và `gamma=0,95` ở đoạn cuối | `init_from` E0, sau đó `resume` trên 7-1 | 9.998.336 | 2 giờ 3 phút 28 giây | ~1.350 | RTX 5090 | **0,95 (19/20)** |
 
 B2 chỉ nạp trọng số từ E0 đã học 4.997.120 bước trên 1-1. Optimizer và bộ đếm bước được tạo mới. B2 học 732 rollout trên 4-1, dưới giới hạn 10 triệu bước của đề. Cấu hình thực chạy và dữ liệu đánh giá nằm trong `nop-bai/ket-qua/4-1-b2/`.
+
+Trên 7-1, lần đầu nạp trọng số E0 rồi đếm lại từ 0. Ba lần nối tiếp giữ trọng số, optimizer và số bước từ các mốc 999.424, 4.997.120 và 6.995.968 trên chính màn 7-1. Thời gian trong bảng là tổng thời gian bốn đoạn huấn luyện. Đoạn cuối bắt đầu với tốc độ học thực tế khoảng `7,5e-5` và giảm tuyến tính về 0.
 
 **Kiểm chứng độ vững E0 trên nhiều seed (`scripts/eval_seeds.py --seeds 1 7 42`, 20 lượt/seed):** `seed 1 = 0,95` (19/20), `seed 7 = 1,00` (20/20), `seed 42 = 1,00` (20/20). Gộp với seed 2026 được **79/80 lượt chạm cờ** trên 4 seed (`min = 0,95`, `mean = 0,9875`).
 
@@ -87,6 +90,12 @@ B2 chỉ nạp trọng số từ E0 đã học 4.997.120 bước trên 1-1. Opti
 ![Đường cong học B2 trên màn 4-1](hinh/tv4-b2-4-1.png)
 
 Lợi tức trung bình tăng từ 14,10 lên 120,77, vị trí cuối trung bình tăng từ 530,2 lên 3.578,2, tỷ lệ chạm cờ trong nhóm lượt huấn luyện gần nhất tăng từ 0 lên 0,99. Entropy giảm từ 0,606 xuống 0,306. `approx_kl` cao nhất là 0,0363 ở rollout đầu. `approx_kl` và `clipfrac` cùng giảm về gần 0 khi lịch giảm tốc độ học tiến tới cuối lần chạy.
+
+### 3.3 Màn cộng điểm 7-1
+
+![Đường cong học trên màn 7-1](hinh/tv4-7-1.png)
+
+Từ rollout đầu đến cuối, lợi tức trung bình tăng từ 14,59 lên 94,37, vị trí cuối từ 542,5 lên 2.788,9 và tỷ lệ chạm cờ khi học từ 0 lên 0,91. Entropy cuối là 0,429. `approx_kl` cao nhất là 0,0637 ở rollout đầu. `approx_kl` và `clipfrac` nhích lên khi đặt lại lịch tốc độ học ở hai lần nối tiếp cuối, rồi giảm gần 0 ở cuối lần chạy.
 
 ---
 
@@ -144,6 +153,17 @@ Trong đánh giá seed 2026 của checkpoint cuối, 19 lượt kết thúc ở 
 
 Checkpoint ở 2.002.944 bước đạt 20/20 với seed 2026 nhưng chỉ đạt 15/20 với seed 7. Checkpoint cuối đạt 19/20 trên seed 2026 và 20/20 trên mỗi seed 1, 7, 42, tổng **79/80**, thấp nhất **95%**. Nhóm chọn `step_002998272.pt` vì kết quả đều hơn giữa các seed. Chạy lại checkpoint cuối ở môi trường Python/PyTorch khác cho kết quả 20/20 với seed 2026.
 
+### 5.4 Kết quả chọn checkpoint 7-1
+
+Ở 6.995.968 bước, nhiều lượt kết thúc quanh `x=2170–2273`. Sau đoạn huấn luyện bổ sung, checkpoint `step_009998336.pt` đạt **19/20** với seed 2026, tương ứng **+10 điểm** theo công thức của đề. Lượt còn lại dừng ở `x=2170` sau 201 bước. Chạy lại seed 2026 ở môi trường Python/PyTorch khác đạt 18/20.
+
+| Phép đánh giá | 6.995.968 bước | 9.998.336 bước |
+|---|---:|---:|
+| Seed 2026 | 18/20 | **19/20** |
+| Bốn seed dùng để chọn checkpoint (2026, 1, 7, 42) | 69/80 | **71/80** |
+| Bốn seed kiểm chứng riêng (11, 23, 57, 101) | 64/80 | **73/80** |
+| Seed thấp nhất trong tám seed | 13/20 | **16/20** |
+
 ---
 
 ## 6. Phân công và đóng góp
@@ -153,4 +173,4 @@ Checkpoint ở 2.002.944 bước đạt 20/20 với seed 2026 nhưng chỉ đạ
 | **TV1** | Tiền xử lý & mẹo huấn luyện | Cài đặt `FrameSkip`, `GrayResize`, `ScalarizeReward`, thiết kế 3 wrapper mẹo (`StickyAction`, `FlagBonus`, `NoProgressTruncation`), 28 kiểm thử wrapper và ghi chú xử lý lỗi đường dẫn tiếng Việt (`ghi-chu/tv1.md`). |
 | **TV2** | Điều phối, mạng, vòng huấn luyện & tích hợp | Cài `ActorCritic` (Nature/IMPALA), bổ sung `ent_coef_end`, `schedule_steps`, `init_from`, sửa `spawn` & dựng wheel `nes-py` cho Windows, viết `plot_curves.py`, tích hợp toàn bộ 4 nhánh lên `main` (`126 passed`), huấn luyện & đánh giá hoàn tất baseline **E0 5M (20/20)**, ghép báo cáo. |
 | **TV3** | GAE, công cụ đánh giá & phân tích thất bại | Cài `compute_gae` + 12 kiểm thử ranh giới, viết `scripts/eval_seeds.py`, `scripts/plot_xpos.py`, chuẩn bị cấu hình thử nghiệm P1 (`4-1`) / P2 (`1-2`), phát hiện và sửa lỗi OmegaConf `init_from: ???`. |
-| **TV4** | PPO loss/update, đánh giá và đóng gói | Cài 5 hàm PPO và kiểm thử, viết `nop-bai/dong_goi.py`, chạy E1, E2, P3, huấn luyện B2 màn 4-1 và kiểm tra checkpoint nộp trên nhiều seed. |
+| **TV4** | PPO loss/update, đánh giá và đóng gói | Cài 5 hàm PPO và kiểm thử, viết `nop-bai/dong_goi.py`, chạy E1, E2, P3, huấn luyện B2 màn 4-1 và màn cộng điểm 7-1, kiểm tra checkpoint nộp trên nhiều seed. |

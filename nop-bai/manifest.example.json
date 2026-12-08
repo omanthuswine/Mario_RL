@@ -21,7 +21,38 @@
       "code_commit": "ae563d4",
       "evaluation": "nop-bai/ket-qua/4-1-b2/ket-qua-4-1.json",
       "video": "runs/4-1/tv4-b2-s2/evaluation/step_002998272.mp4"
+    },
+    {
+      "label": "7-1-cong-diem",
+      "level": "7-1",
+      "run_dir": "runs/7-1/tv4-7-1-10m-s1",
+      "checkpoint": "runs/7-1/tv4-7-1-10m-s1/checkpoints/step_009998336.pt",
+      "code_commit": "83ab4f7",
+      "evaluation": "nop-bai/ket-qua/7-1/ket-qua-7-1.json",
+      "video": "runs/7-1/tv4-7-1-10m-s1/evaluation/step_009998336.mp4"
     }
   ],
-  "support_runs": []
+  "support_runs": [
+    {
+      "label": "7-1-1m",
+      "level": "7-1",
+      "run_dir": "runs/7-1/tv4-7-1-e0-s1",
+      "checkpoint": "runs/7-1/tv4-7-1-e0-s1/checkpoints/step_000999424.pt",
+      "code_commit": "83ab4f7"
+    },
+    {
+      "label": "7-1-5m",
+      "level": "7-1",
+      "run_dir": "runs/7-1/tv4-7-1-5m-s1",
+      "checkpoint": "runs/7-1/tv4-7-1-5m-s1/checkpoints/step_004997120.pt",
+      "code_commit": "83ab4f7"
+    },
+    {
+      "label": "7-1-7m",
+      "level": "7-1",
+      "run_dir": "runs/7-1/tv4-7-1-7m-s1",
+      "checkpoint": "runs/7-1/tv4-7-1-7m-s1/checkpoints/step_006995968.pt",
+      "code_commit": "83ab4f7"
+    }
+  ]
 }
