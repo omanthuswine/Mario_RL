@@ -61,7 +61,7 @@ Tất cả lần chạy trong bảng dùng tập hành động `simple` (7 hành
 |---|---|---|---|---:|---|---:|---|---:|
 | **1-1** | **E0** (`configs/1-1-e0.yaml`, `step_004997120.pt`) | `weights=[1,1,2,0,0]`, `ent_coef_end=5e-4`, `flag_bonus=5`, `max_no_progress_steps=150` | Từ đầu | 4.997.120 | ~3g 30p | ~399 | Ryzen 7 7435HS + RTX 4050 (6 GB) | **1,00 (20/20)** |
 | 1-1 | **E2** (`configs/1-1-tv4-e2.yaml`, ablation) | Như E0, `ent_coef_end=null` (giữ `ent_coef=0,01`), `schedule_steps=4997120` | Từ đầu | 1.998.848 | 1g 22p | 403,8 | i9-14900HX + RTX 4070 (8 GB) | **0,95 (19/20)** |
-| 1-1 | **E1** (`configs/1-1-tv2-e1.yaml`, ablation) | Như E0, chỉ đổi `gamma=0,99`, `schedule_steps=4997120` | Từ đầu | 1.998.848 | `[CHỜ]` | `[CHỜ]` | i9-14900HX + RTX 4070 | `[CHỜ]` |
+| 1-1 | **E1** (`configs/1-1-tv4-e1.yaml`) | Đổi `gamma` từ 0,9 lên 0,99, giữ lịch lr và entropy của E0 | Từ đầu | 1.998.848 | 42 phút 57 giây | 775,6 | i9-14900HX + RTX 4070 (8 GB) | **0,95 (19/20)** |
 | **4-1 (màn thưởng)** | **B2** (`configs/4-1-tv4-b2.yaml`, `step_002998272.pt`) | Seed 2, `gamma=0,9`, `weights=[1,1,2,0,0]`, entropy `0,01 → 0,0005`, `flag_bonus=5`, `max_no_progress_steps=150` | `init_from` E0 `step_004997120.pt` | 2.998.272 | 34 phút 28 giây | ~1.450 | RTX 5090 | **0,95 (19/20)** |
 | **7-1 (cộng điểm)** | `step_009998336.pt`, cấu hình lưu trong `nop-bai/ket-qua/7-1/` | Seed 1, cùng tiền xử lý và phần thưởng với B2, `gamma=0,9` ở ba đoạn đầu và `gamma=0,95` ở đoạn cuối | `init_from` E0, sau đó `resume` trên 7-1 | 9.998.336 | 2 giờ 3 phút 28 giây | ~1.350 | RTX 5090 | **0,95 (19/20)** |
 
@@ -121,11 +121,23 @@ Từ rollout đầu đến cuối, lợi tức trung bình tăng từ 14,59 lên
 
 - **Kết luận:** Trong 2 triệu bước đầu, sự khác biệt giữa E0 và E2 về lợi tức (`105,05` vs `104,98`), `x_pos` và độ ổn định cập nhật (`approx_kl`, `clipfrac`) là rất nhỏ — ngay cả khi giữ `ent_coef = 0,01`, entropy của E2 vẫn tự giảm từ `1,939` xuống `0,643` và đạt `19/20` ở `seed 2026`. Tuy nhiên, lịch giảm entropy của E0 giúp chính sách tập trung nhanh hơn (`entropy = 0,543` vs `0,643`, đạt 5/5 định kỳ từ mốc 1,0M thay vì 1,5M), và khi tiếp tục giảm tới `0,0005` ở 5M bước đã đưa E0 lên mức ổn định `20/20` (`entropy = 0,339`).
 
-### 4.2 Thí nghiệm E1: Hệ số chiết khấu `γ = 0,99` so với `γ = 0,9` (E0) `[CHỜ SỐ LIỆU TỪ TV4]`
+### 4.2 Thí nghiệm E1: Hệ số chiết khấu `γ = 0,99` so với `γ = 0,9` (E0)
 
 - **Giả thuyết:** Sau `FrameSkip(4)` (~1/15 giây/bước), `γ = 0,9` cho chân trời hiệu dụng 10 bước (~0,67 giây), tập trung vào né chướng ngại vật tức thời với phương sai mục tiêu critic thấp. Tăng lên `γ = 0,99` (chân trời 100 bước ≈ 6,7 giây) giúp nhìn xa hơn nhưng dễ làm tăng phương sai lợi tức (`value_loss` lớn hơn) và chậm hội tụ trong 2 triệu bước đầu.
-- **Thiết lập:** `configs/1-1-tv2-e1.yaml` — giống hệt E0, chỉ thay `algo.gamma = 0,99`, chạy `1.998.848` bước với `schedule_steps = 4.997.120`.
-- **Kết quả & Kết luận:** `[CHỜ BỔ SUNG sau khi TV4 chạy xong E1 và vẽ hình so sánh bao-cao/hinh/e1.pdf.]`
+- **Thiết lập:** E1 chạy từ đầu với seed huấn luyện 1. So với E0, E1 chỉ đổi `algo.gamma` thành 0,99 và dùng 488 rollout đầu của E0 làm đối chứng tại đúng mốc 1.998.848 bước. Lịch giảm lr và entropy của cả hai dùng `schedule_steps = 4.997.120`. Gamma được dùng trong cả GAE và chuẩn hóa phần thưởng. Lợi tức trong bảng được ghi trước bước chuẩn hóa.
+
+![Đường cong E0, E1 và E2 trên cùng 1.998.848 bước](hinh/tv4-e0-e1-e2.png)
+
+| Chỉ số tại mốc 1.998.848 bước | E0 (γ = 0,9) | E1 (γ = 0,99) |
+|---|---:|---:|
+| Lợi tức trung bình 100 lượt cuối | 105,054 | 104,515 |
+| Vị trí cuối trung bình 100 lượt | 3.105,7 | 3.097,1 |
+| Tỷ lệ chạm cờ khi huấn luyện | 0,95 | 0,93 |
+| Entropy cuối đoạn | 0,54272 | 0,73136 |
+| `approx_kl` trung bình (lớn nhất) | 0,00835 (0,03630) | 0,00805 (0,01418) |
+| `clipfrac` trung bình | 0,09119 | 0,09883 |
+
+E1 cải thiện lợi tức và tỷ lệ chạm cờ chậm hơn ở đoạn đầu, sau đó tiến gần E0. Entropy cuối đoạn của E1 cao hơn. Checkpoint cuối E1 đạt 19/20 ở seed 2026 và lần lượt 16/20, 17/20, 20/20 ở các seed 1, 7, 42, tổng 72/80. Kết quả từ một seed huấn luyện chưa cho thấy lợi ích rõ của `γ = 0,99` trong ngân sách này.
 
 ---
 
