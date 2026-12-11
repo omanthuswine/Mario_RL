@@ -1,9 +1,10 @@
 # Chạy lại các thí nghiệm TV4
 
-E1, E2 và P3 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Trên Windows, cài wheel NES của nhóm trước khi cài các thư viện còn lại:
+E1, E2 và P3 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Trên Windows, cài wheel NES của nhóm trước khi cài các thư viện còn lại (nếu chạy từ bản mã nguồn giải nén trong `nhom-4.zip` chưa có sẵn tệp `.whl`, chạy `.venv\Scripts\python.exe tools/build_nes_py_windows.py` để dựng lại wheel bằng Zig mà không cần Visual Studio Build Tools):
 
 ```powershell
 py -3.12 -m venv .venv
+# Nếu chưa có sẵn tệp .whl trong tools/wheels/: .venv\Scripts\python.exe tools/build_nes_py_windows.py
 .venv\Scripts\python.exe -m pip install tools/wheels/nes_py-8.2.1-py3-none-win_amd64.whl
 .venv\Scripts\python.exe -m pip install -r configs/requirements-e2.txt
 .venv\Scripts\python.exe -m pytest -q
