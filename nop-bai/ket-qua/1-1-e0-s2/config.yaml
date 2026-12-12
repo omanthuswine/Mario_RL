@@ -1,0 +1,50 @@
+level: 1-1
+seed: 2
+device: cuda
+run_dir: runs/1-1/e0-s2
+resume: null
+init_from: null
+torch_threads: 2
+checkpoint_every: 500000
+eval_episodes: 5
+eval_max_steps: 3000
+video: true
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights:
+  - 1.0
+  - 1.0
+  - 2.0
+  - 0.0
+  - 0.0
+  noop_max: 30
+  normalize_reward: true
+  flag_bonus: 5.0
+  max_no_progress_steps: 150
+  no_progress_as_terminal: false
+  sticky_prob: 0.0
+model:
+  arch: nature
+algo:
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 8
+  update_epochs: 4
+  total_steps: 1998848
+  schedule_steps: 4997120
+  lr: 0.00025
+  anneal_lr: true
+  adam_eps: 1.0e-05
+  gamma: 0.9
+  gae_lambda: 0.95
+  clip_coef: 0.2
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  ent_coef_end: 0.0005
+  vf_coef: 0.25
+  max_grad_norm: 0.5
+  target_kl: null
