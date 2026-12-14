@@ -1,0 +1,2 @@
+epoch,logit_margin,disagreements,logit_scale,source
+10,0.6936800479888916,0,1.0,checkpoint_metadata

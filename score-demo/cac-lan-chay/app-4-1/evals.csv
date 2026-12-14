@@ -1,0 +1,2 @@
+seed,episodes,wins,flag_rate,mean_x_pos,method
+2026,20,20,1.0,3593.0,mario_ppo.evaluate

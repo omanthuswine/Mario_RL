@@ -1,0 +1,10 @@
+numpy==1.26.4
+gym==0.26.2
+gymnasium==1.4.0
+mo-gymnasium==1.3.2
+gym-super-mario-bros==7.4.0
+nes-py==8.2.1
+opencv-python-headless==4.11.0.86
+omegaconf==2.4.0
+imageio==2.38.2
+imageio-ffmpeg==0.8.2
