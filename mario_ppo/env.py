@@ -32,7 +32,12 @@ def make_env(level="1-1", seed=None, actions="simple", frame_skip=4, frame_stack
              weights=DEFAULT_WEIGHTS, noop_max=0, normalize_reward=True, gamma=0.9, eval_mode=False,
              record_frames=False, **tricks):
     """`tricks`: các khóa bổ sung trong mục env của cấu hình, dành cho mẹo của nhóm (mặc định bỏ qua)."""
-    env = mo.make("mo-supermario-v0", target=parse_level(level))
+    if not eval_mode and tricks.get("fix_collision", False):
+        from mario_ppo.rom_fix import fixed_collision
+        with fixed_collision():  # huấn luyện trên game đã sửa lỗi bỏ sót va chạm, xem rom_fix.py
+            env = mo.make("mo-supermario-v0", target=parse_level(level))
+    else:  # đánh giá luôn chạy game gốc
+        env = mo.make("mo-supermario-v0", target=parse_level(level))
     env = DeathPenaltyFix(env)
     env = XPosWrapFix(env)
     if record_frames:
