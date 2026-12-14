@@ -1,4 +1,4 @@
-"""Các khối của PPO (TODO): GAE, mục tiêu cắt, mất mát giá trị, đại lượng chẩn đoán, vòng cập nhật.
+"""Các khối của PPO: GAE, mục tiêu cắt, mất mát giá trị, đại lượng chẩn đoán và vòng cập nhật.
 
 Quy ước mảng của đoạn thu: shape (T, N), hàng là bước thời gian t = 0..T-1, cột là môi trường song song.
 """

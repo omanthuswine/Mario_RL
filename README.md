@@ -1,38 +1,61 @@
-# mario-ppo: kho mã khởi đầu của đồ án
+# Dạy Mario vượt màn bằng PPO
 
-Đề bài đầy đủ: `de-bai.md`.
+Nhóm 4 huấn luyện tác tử chỉ quan sát ảnh, dùng PPO để vượt màn cơ sở 1-1, chuyển giao sang màn thưởng 4-1 và màn cộng điểm 7-1. [Đề bài](de-bai.md)
+
+## Gói nộp và demo
+
+| Tệp | Nội dung |
+|---|---|
+| [Gói nộp nhóm 4](nop-bai/output/nhom-4.zip) | Mã nguồn theo commit, checkpoint, số liệu, video, PDF và slide |
+| [App xem trực tiếp](nop-bai/output/Mario-Truc-Tiep-3-Man-Windows-x64.zip) | Giải nén trên Windows 64-bit, mở `Mario-Truc-Tiep.exe` rồi chọn màn |
+| [Báo cáo PDF](bao-cao/bao-cao.pdf) và [slide](trinh-chieu/trinh-chieu.pptx) | Kết quả, thí nghiệm đối chứng và demo |
+
+Theo giao thức Mục 4 với seed `2026`, các checkpoint nộp đạt **20/20** ở 1-1 và **19/20** ở mỗi màn 4-1, 7-1. Lệnh tái huấn luyện E0, cấu hình từng chặng 7-1 và phiên bản thư viện nằm trong `tai-tao.md` của gói nộp. App chứa các checkpoint tinh chỉnh để trình diễn điểm và xu.
 
 ## Cài đặt
 
-Cần Python 3.10–3.12 và trình biên dịch C++ (để cài `nes-py`).
+### Windows 64-bit
 
-```bash
-python -m venv .venv && source .venv/bin/activate      # hoặc: uv venv && source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # bỏ --index-url nếu dùng GPU
-pip install -e .
-pytest -q          # ban đầu hầu hết bài kiểm tra báo lỗi NotImplementedError
+Dùng Python 3.11 hoặc 3.12 và wheel NES đã có trong repo. Ví dụ dưới đây cài bản PyTorch CPU để kiểm thử.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\python.exe -m pip install tools/wheels/nes_py-8.2.1-py3-none-win_amd64.whl
+.venv\Scripts\python.exe -m pip install -e .
+.venv\Scripts\python.exe -m pytest -q
 ```
 
-Trên Colab: `!pip install -q -e .` trong thư mục dự án.
+### Linux
+
+Cần Python 3.10–3.12 và trình biên dịch C++ để cài `nes-py`.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e .
+python -m pytest -q
+```
+
+Khi huấn luyện lại bằng GPU, dùng phiên bản CUDA và PyTorch ghi trong `tai-tao.md` của gói nộp.
 
 ## Cấu trúc
 
-| Tệp | Vai trò | Cần viết? |
-|---|---|---|
-| `mario_ppo/wrappers.py` | FrameSkip, GrayResize, ScalarizeReward (+ wrapper riêng của nhóm) | **TODO** |
-| `mario_ppo/model.py` | Mạng actor-critic | **TODO** |
-| `mario_ppo/ppo.py` | GAE, mất mát PPO, vòng cập nhật | **TODO** |
-| `mario_ppo/env.py` | Chuỗi wrapper, chỗ thêm mẹo huấn luyện | có sẵn |
-| `mario_ppo/train.py` | Vòng huấn luyện, nhật ký, checkpoint, video | có sẵn |
-| `mario_ppo/evaluate.py` | Script đánh giá dùng để chấm | có sẵn, không sửa |
-| `configs/default.yaml` | Cấu hình mặc định | sửa tùy ý |
-| `tests/` | Bài kiểm tra công khai | |
-
-Gợi ý thứ tự: `test_wrappers` → `test_model` → `test_gae` → `test_ppo` → `test_pipeline`.
+| Tệp | Vai trò |
+|---|---|
+| `mario_ppo/wrappers.py` | Tiền xử lý ảnh, gộp phần thưởng và wrapper huấn luyện |
+| `mario_ppo/model.py` | Mạng actor-critic |
+| `mario_ppo/ppo.py` | GAE, hàm mất mát PPO và cập nhật mô hình |
+| `mario_ppo/env.py` | Ghép các wrapper cho chế độ huấn luyện và đánh giá |
+| `mario_ppo/train.py` | Thu dữ liệu, huấn luyện, ghi số liệu và checkpoint |
+| `mario_ppo/evaluate.py` | Giao thức chấm điểm của đề |
+| `configs/` | Cấu hình mặc định và các lần chạy |
+| `tests/` | Bài kiểm tra của đề và của nhóm |
 
 ```bash
-pytest -q tests/test_gae.py          # một nhóm bài kiểm tra
-pytest -q -k frameskip               # theo tên
+python -m pytest -q tests/test_gae.py
+python -m pytest -q -k frameskip
 ```
 
 ## Huấn luyện
@@ -66,4 +89,6 @@ python -m mario_ppo.evaluate --ckpt runs/1-1/<run>/checkpoints/step_003000000.pt
 2. Bật nó trong khối `if not eval_mode:` của `make_env` (`mario_ppo/env.py`), đọc tham số từ `tricks`.
 3. Thêm khóa tương ứng vào mục `env:` của cấu hình, ví dụ `env.max_no_progress_steps=200`.
 
-Mẹo đặt trong khối này không chạy khi đánh giá, nên không ảnh hưởng đến kết quả chấm.
+Chế độ đánh giá bỏ qua các wrapper huấn luyện trong khối này.
+
+[Đóng gói bài nộp](nop-bai/README.md)

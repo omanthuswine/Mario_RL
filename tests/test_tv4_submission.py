@@ -25,8 +25,13 @@ def repo_root(tmp_path_factory):
     (root / "mario_ppo" / "ppo.py").write_text("# Source fixture\n", encoding="utf-8")
     (root / ".gitignore").write_text(".venv/\n", encoding="utf-8")
     (root / "private-untracked.txt").write_text("not part of the source archive\n")
+    (root / "nop-bai" / "output").mkdir(parents=True)
+    (root / "nop-bai" / "output" / "archived-submission.zip").write_bytes(b"Previous archive")
+    (root / "ghi-chu").mkdir()
+    (root / "ghi-chu" / "working-notes.md").write_text("Working notes fixture\n", encoding="utf-8")
     subprocess.run(["git", "init", "--quiet", str(root)], check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(root), "add", "mario_ppo/ppo.py", ".gitignore"],
+    subprocess.run(["git", "-C", str(root), "add", "mario_ppo/ppo.py", ".gitignore",
+                    "nop-bai/output/archived-submission.zip", "ghi-chu/working-notes.md"],
                    check=True, capture_output=True)
     subprocess.run(["git", "-C", str(root), "-c", "user.name=Test User",
                     "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
@@ -83,6 +88,7 @@ def test_package_includes_committed_source_and_checksums(inputs, tmp_path, repo_
         assert any(name.endswith("mario_ppo/ppo.py") for name in names)
         assert all("/.git/" not in name and "/.venv/" not in name for name in names)
         assert not any(name.endswith("private-untracked.txt") for name in names)
+        assert not any(name.endswith(("archived-submission.zip", "working-notes.md")) for name in names)
         metadata = json.loads(archive.read("manifest.json"))
         assert len(metadata["runs"]) == 2
         for item in metadata["files"]:
@@ -102,6 +108,22 @@ def test_existing_archive_is_not_overwritten(inputs, tmp_path, repo_root):
     with pytest.raises(ValueError, match="Không ghi đè"):
         submission.package(repo_root, inputs, target)
     assert target.read_bytes() == b"keep"
+
+
+def test_archive_created_by_another_writer_is_preserved(inputs, tmp_path, repo_root, monkeypatch):
+    target = tmp_path / "concurrent.zip"
+    original_open = Path.open
+
+    def open_after_other_writer(path, mode="r", *args, **kwargs):
+        if path == target and mode == "xb":
+            with original_open(target, "xb") as stream:
+                stream.write(b"other archive")
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_after_other_writer)
+    with pytest.raises(FileExistsError):
+        submission.package(repo_root, inputs, target)
+    assert target.read_bytes() == b"other archive"
 
 
 def test_config_mismatch_is_rejected(inputs, tmp_path, repo_root):

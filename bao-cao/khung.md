@@ -1,5 +1,7 @@
 # Khung báo cáo (tối đa 8 trang PDF)
 
+Đây là khung dùng khi phân công viết. [Báo cáo hoàn chỉnh](bao-cao.pdf)
+
 Mỗi người viết phần của mình vào `bao-cao/<mã>.md` (ví dụ `bao-cao/tv3.md`), dùng đúng tiêu đề mục bên dưới.
 TV2 ghép thành PDF ở tuần 4. Cột "Trang" là ngân sách, để tổng không vượt 8 trang.
 
