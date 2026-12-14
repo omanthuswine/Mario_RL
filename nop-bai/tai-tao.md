@@ -1,6 +1,21 @@
-# Chạy lại các thí nghiệm TV4
+# Tái tạo kết quả
 
-E1, E2 và P3 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Trên Windows, cài wheel NES của nhóm trước khi cài các thư viện còn lại:
+
+Mở `tai-tao.md` trong [gói nộp nhóm 4](output/nhom-4.zip) để dùng đúng mã nguồn đã chốt, các cấu hình theo từng chặng và hướng dẫn cài phiên bản thư viện tương ứng.
+
+## E0 trên màn 1-1
+
+Cấu hình E0 bắt đầu từ trọng số ngẫu nhiên ở seed 1 và chạy đến 4.997.120 bước. Dùng môi trường PyTorch `2.6.0+cu124` khi tái hiện lần chạy GPU.
+
+```bash
+python -m mario_ppo.train --config configs/1-1-e0.yaml resume=null init_from=null run_dir=runs/1-1/e0-tai-tao
+```
+
+Checkpoint E0 của bản nộp có trong ZIP và tại [Release E0](https://github.com/omanthuswine/Mario_RL/releases/tag/E0). Để chạy các lệnh chuyển giao bên dưới từ repo, đặt tệp tại `runs/1-1/e0-s1/checkpoints/step_004997120.pt`.
+
+## E2 trên màn 1-1
+
+E1 và E2 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Trên Windows, cài wheel NES của nhóm trước các thư viện còn lại.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -27,17 +42,6 @@ $env:MKL_NUM_THREADS='2'
 
 Kết quả đã đo: 19/20 lượt chạm cờ. JSON gốc nằm trong `nop-bai/ket-qua/1-1-e2/`.
 
-## P3 trên màn 3-3
-
-Checkpoint và hai log E0 được nhóm phát hành tại [Release E0](https://github.com/omanthuswine/Mario_RL/releases/tag/E0). Đặt checkpoint vào `runs/1-1/e0-s1/checkpoints/step_004997120.pt`; SHA-256 của tệp là `eb8706a7245e71fab4549ee0a2c544954111f984c42fc6cbe15fad3ce76522fa`.
-
-```powershell
-.venv\Scripts\python.exe -m mario_ppo.train --config configs/3-3-tv4-p3.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
-.venv\Scripts\python.exe -m mario_ppo.evaluate --ckpt runs/3-3/tv4-p3-s1/checkpoints/step_000999424.pt --level 3-3 --episodes 20 --seed 2026 --out ket-qua-3-3.json --video 3-3.mp4
-```
-
-P3 chạy 999.424 bước, kết quả 0/20 lượt. `init_from` nạp trọng số và bắt đầu lại optimizer cùng bộ đếm; `resume` dành cho tiếp tục lần chạy đã bị ngắt.
-
 ## E1 trên màn 1-1
 
 E1 đổi gamma từ 0.9 thành 0.99, giữ lịch lr và entropy của E0 trên đoạn 1.998.848 bước:
@@ -59,7 +63,7 @@ Mỗi thư mục chạy giữ cấu hình đã dùng. Khi chạy lại để đ�
 
 ## B2 nộp màn thưởng 4-1
 
-B2 huấn luyện bằng mã ở commit `ae563d4` với Python 3.12.3, PyTorch 2.10.0+cu128 và NumPy 1.26.4 trên RTX 5090. Môi trường dùng `gymnasium==1.4.0`, `mo-gymnasium==1.3.2` và `nes-py==8.2.1`. Đặt checkpoint E0 đúng đường dẫn ở phần P3 rồi chạy từ gốc repo:
+B2 huấn luyện bằng mã ở commit `ae563d4` với Python 3.12.3, PyTorch 2.10.0+cu128 và NumPy 1.26.4 trên RTX 5090. Môi trường dùng `gymnasium==1.4.0`, `mo-gymnasium==1.3.2` và `nes-py==8.2.1`. Đặt checkpoint E0 theo hướng dẫn trên rồi chạy từ gốc repo.
 
 ```bash
 python -m mario_ppo.train --config configs/4-1-tv4-b2.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
@@ -75,7 +79,7 @@ Số liệu báo cáo là 19/20 ở seed 2026 và 20/20 ở từng seed 1, 7, 42
 
 ## 7-1 nộp phần cộng điểm
 
-7-1 huấn luyện bằng mã ở commit `83ab4f7`, cùng phiên bản Python, PyTorch và giả lập như B2. Lần đầu dùng E0 theo đường dẫn ở phần P3. Ba lần sau dùng `resume` với checkpoint cùng màn. Chạy từ gốc repo:
+7-1 huấn luyện bằng mã ở commit `83ab4f7`, cùng phiên bản Python, PyTorch và giả lập như B2. Chặng đầu dùng checkpoint E0. Ba chặng sau dùng `resume` để nạp checkpoint cùng màn, giữ trạng thái Adam và bộ đếm bước. Chạy từ gốc repo.
 
 ```bash
 python -m mario_ppo.train --config configs/7-1-bonus.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt run_dir=runs/7-1/tv4-7-1-e0-s1 device=cuda algo.total_steps=999424
@@ -99,10 +103,7 @@ Kết quả báo cáo là 19/20 ở seed 2026. JSON gốc, kết quả từng se
 Các thư mục `nop-bai/ket-qua/` giữ cấu hình thực tế, `progress.csv`, `evals.csv` và JSON đánh giá. CSV E0 lấy nguyên từ Release E0; cấu hình E0 trích từ checkpoint của bản phát hành đó. Hình so sánh chỉ dùng đoạn đầu đến 1.998.848 bước.
 
 ```powershell
-.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e2 --labels E0 E2 --max-steps 1998848 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-e0-e2.png
 .venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e1 nop-bai/ket-qua/1-1-e2 --labels E0 E1 E2 --max-steps 1998848 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --title 'E0, E1 and E2 | 1-1, seed 1' --out bao-cao/hinh/tv4-e0-e1-e2.png
-.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/3-3-p3 --labels P3 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-p3.png
-.venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/3-3-p3/e0-truoc-khi-hoc-3-3.json nop-bai/ket-qua/3-3-p3/step_000999424.json --bins 15 --out bao-cao/hinh/tv4-p3-xpos.png
 .venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/4-1-b2 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-b2-4-1.png
 .venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/4-1-b2/ket-qua-4-1.json --bins 15 --out bao-cao/hinh/tv4-b2-xpos.png
 .venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/7-1 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-7-1.png

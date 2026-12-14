@@ -182,7 +182,7 @@ Checkpoint ở 2.002.944 bước đạt 20/20 với seed 2026 nhưng chỉ đạ
 
 | Thành viên | Nhiệm vụ chính | Sản phẩm & đóng góp cụ thể |
 |---|---|---|
-| **TV1** | Tiền xử lý & mẹo huấn luyện | Cài đặt `FrameSkip`, `GrayResize`, `ScalarizeReward`, thiết kế 3 wrapper mẹo (`StickyAction`, `FlagBonus`, `NoProgressTruncation`), 28 kiểm thử wrapper và ghi chú xử lý lỗi đường dẫn tiếng Việt (`ghi-chu/tv1.md`). |
+| **TV1** | Tiền xử lý & mẹo huấn luyện | Cài đặt `FrameSkip`, `GrayResize`, `ScalarizeReward`, thiết kế 3 wrapper mẹo (`StickyAction`, `FlagBonus`, `NoProgressTruncation`), 28 kiểm thử wrapper và ghi nhận cách xử lý lỗi đường dẫn tiếng Việt. |
 | **TV2** | Điều phối, mạng, vòng huấn luyện & tích hợp | Cài `ActorCritic` (Nature/IMPALA), bổ sung `ent_coef_end`, `schedule_steps`, `init_from`, sửa `spawn` & dựng wheel `nes-py` cho Windows, viết `plot_curves.py`, tích hợp toàn bộ 4 nhánh lên `main` (`126 passed`), huấn luyện & đánh giá hoàn tất baseline **E0 5M (20/20)**, ghép báo cáo. |
 | **TV3** | GAE, công cụ đánh giá & phân tích thất bại | Cài `compute_gae` + 12 kiểm thử ranh giới, viết `scripts/eval_seeds.py`, `scripts/plot_xpos.py`, chuẩn bị cấu hình thử nghiệm P1 (`4-1`) / P2 (`1-2`), phát hiện và sửa lỗi OmegaConf `init_from: ???`. |
 | **TV4** | PPO loss/update, đánh giá và đóng gói | Cài 5 hàm PPO và kiểm thử, viết `nop-bai/dong_goi.py`, chạy E1, E2, P3, huấn luyện B2 màn 4-1 và màn cộng điểm 7-1, kiểm tra checkpoint nộp trên nhiều seed. |

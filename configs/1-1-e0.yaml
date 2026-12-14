@@ -1,4 +1,4 @@
-# Cấu hình gốc E0 trên màn 1-1 (theo phan-cong.md mục 3 - Tuần 2).
+# Cấu hình gốc của lần huấn luyện E0 trên màn 1-1.
 # Cấu hình đầy đủ vì --config thay hẳn default.yaml.
 level: "1-1"
 seed: 1

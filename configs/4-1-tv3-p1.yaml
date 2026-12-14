@@ -2,7 +2,7 @@
 # Cấu hình đầy đủ vì --config thay hẳn default.yaml.
 # TẠM THỜI: chờ nhóm chốt/đóng băng E0; không coi đây là cấu hình tương đương E0.
 # TV1 chưa có nhánh mẹo huấn luyện: mọi khóa mẹo đều tắt rõ ràng.
-# Commit mã + cấu hình và ghi commit vào ghi-chu/tv3.md trước khi chạy.
+# Ghi commit mã và cấu hình cùng kết quả nếu tái chạy.
 level: "4-1"
 seed: 1
 device: auto
