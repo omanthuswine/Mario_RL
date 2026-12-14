@@ -27,41 +27,37 @@ python -m pytest -q tests/test_rom_fix.py
 
 SHA-256 của E0 phải là `eb8706a7245e71fab4549ee0a2c544954111f984c42fc6cbe15fad3ce76522fa`, test phải qua hết (8 test).
 
-## Bước 1: 4-1, khoảng 1 giờ
+## Chạy qua đêm bằng một lệnh
+
+Chạy thử cả chuỗi trước (khoảng 3 phút, kết quả 0% là bình thường). Cuối cùng phải hiện `XONG` và không có `Traceback`:
 
 ```bash
-python -m mario_ppo.train --config configs/4-1-sua-va-cham.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
-
-RUN=runs/4-1/sua-va-cham-s2
-CKPT=$RUN/checkpoints/step_004997120.pt
-python -m mario_ppo.evaluate --ckpt $CKPT --level 4-1 --episodes 20 --seed 2026 --out $RUN/ket-qua-4-1.json --video $RUN/4-1.mp4
-python scripts/eval_seeds.py --ckpt $CKPT --level 4-1 --seeds 2026 1 7 42 --out $RUN/eval-goc.json
-python scripts/eval_seeds.py --ckpt $CKPT --level 4-1 --seeds 2026 1 7 42 --fixed-game --out $RUN/eval-da-sua.json
+python scripts/train_qua_dem.py --thu
 ```
 
-Trong lúc train, cột `flag` ở các dòng `step` là kết quả trên game đã sửa. Dòng `[eval]` là game gốc. Cần nhìn cột `flag`. Nếu cột `x` đứng quanh 1854 tới cuối thì model chưa học được cách né cây ăn thịt.
-
-**Đạt** khi `mean_flag_rate` từ 0.8 trở lên trong `eval-da-sua.json`. Nếu chưa đạt, chạy lại đúng một lần với seed khác, thêm `seed=1 run_dir=runs/4-1/sua-va-cham-s1` vào cuối lệnh train. Vẫn chưa đạt thì dừng, gửi log cho Kiên, chưa chạy 7-1.
-
-## Bước 2: 7-1, khoảng 2 giờ
-
-Bắt đầu từ checkpoint 4-1 vừa đạt, vì nó đã học né cây ăn thịt. Nếu 4-1 đạt ở seed 1 thì sửa đường dẫn `init_from` cho khớp.
+Rồi chạy thật và để máy tự làm, nhớ tắt chế độ tự ngủ:
 
 ```bash
-python -m mario_ppo.train --config configs/7-1-sua-va-cham.yaml init_from=runs/4-1/sua-va-cham-s2/checkpoints/step_004997120.pt
-
-RUN=runs/7-1/sua-va-cham-s1
-CKPT=$RUN/checkpoints/step_009998336.pt
-python -m mario_ppo.evaluate --ckpt $CKPT --level 7-1 --episodes 20 --seed 2026 --out $RUN/ket-qua-7-1.json --video $RUN/7-1.mp4
-python scripts/eval_seeds.py --ckpt $CKPT --level 7-1 --seeds 2026 1 7 42 --out $RUN/eval-goc.json
-python scripts/eval_seeds.py --ckpt $CKPT --level 7-1 --seeds 2026 1 7 42 --fixed-game --out $RUN/eval-da-sua.json
+nohup python scripts/train_qua_dem.py > train-dem.log 2>&1 &
 ```
 
-Để mỗi lần train chạy một mạch. Nếu bị ngắt giữa chừng, đổi `run_dir` sang thư mục mới và chạy lại từ đầu, không dùng `resume`: `resume` không khôi phục thống kê chuẩn hóa phần thưởng.
+Đóng terminal được. Xem tiến độ bằng `tail -f train-dem.log`.
+
+Script tự làm lần lượt:
+
+1. Train 4-1 từ E0 (5 triệu bước, khoảng 1 giờ) rồi chấm trên game gốc và game đã sửa.
+2. Nếu 4-1 chưa đạt 80% trên game đã sửa thì train lại một lần với seed 1 rồi chấm.
+3. Train 7-1 từ bản 4-1 tốt hơn (10 triệu bước, khoảng 2 giờ) rồi chấm.
+
+Tổng khoảng 3,5 đến 4,5 giờ. Sáng ra xem `runs/qua-dem/tom-tat.txt`.
+
+Nếu máy bị ngắt giữa chừng, chạy lại đúng lệnh trên: lần train đã xong được giữ, lần dở được train lại từ đầu. Không dùng `resume`, vì `resume` không khôi phục thống kê chuẩn hóa phần thưởng.
+
+Trong log, cột `flag` ở các dòng `step` là kết quả trên game đã sửa, dòng `[eval]` là game gốc.
 
 ## Gửi lại cho Kiên
 
-Với mỗi lần chạy, kể cả lần chưa đạt:
+`runs/qua-dem/tom-tat.txt`, và với mỗi thư mục trong `runs/qua-dem/`, kể cả lần chưa đạt:
 
 - `config.yaml`, `progress.csv`, `evals.csv`
 - `ket-qua-*.json`, `eval-goc.json`, `eval-da-sua.json`
