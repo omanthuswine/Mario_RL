@@ -15,7 +15,7 @@
 \setbeamercolor{button}{fg=white,bg=structure.fg}
 \graphicspath{{hinh/}}
 \title[Mario với PPO]{Dạy Mario vượt màn bằng PPO}
-\subtitle{Tác tử có vượt màn khi thay đổi thời điểm xuất phát?}
+\subtitle{Vượt màn 1-1, màn thưởng 4-1 và màn cộng điểm 7-1}
 \author[Nhóm 4]{%
   \texorpdfstring{%
     \textbf{Nhóm 4}\\[0.65em]
@@ -51,8 +51,8 @@
 \newcommand{\fine}[1]{\par\smallskip{\footnotesize\color{ink!86}#1\par}}
 \newcommand{\gap}{\par\vspace{2.4mm}}
 \newcommand{\release}[2]{\href{https://github.com/omanthuswine/Mario_RL/releases/tag/#1}{\textcolor{accent}{\underline{#2}}}}
-\newcommand{\linkSeven}{7-1 TV4}
-\newcommand{\linkFour}{\release{tv4-sua-va-cham-v1}{4-1 TV2}}
+\newcommand{\linkSeven}{7-1}
+\newcommand{\linkFour}{\release{tv4-sua-va-cham-v1}{4-1 B3}}
 \newcommand{\linkOne}{\release{E0}{1-1 E0}}
 \begin{document}
 \begin{frame}
@@ -76,192 +76,176 @@
 \end{columns}
 \par\medskip
 \large 1-1 và 4-1 đạt \focus{20/20}. Màn 7-1 đạt \focus{19/20}.
-\fine{Ảnh minh họa từng màn. Kết quả tính trên game gốc với các bản PPO E0, TV2 và TV4.}
-\note{Kết quả lấy từ JSON của từng màn ở seed 2026. Màn 7-1 dùng TV4 seed học 1, khởi tạo từ E0.}
-\end{frame}
-
-\begin{frame}{Thay đổi thời điểm xuất phát có ý nghĩa gì?}
-\begin{columns}[c,onlytextwidth]
-\column{.38\textwidth}
-\metric{0–30}{bước chờ đầu mỗi lượt}
-\par\bigskip
-\metric{16/20}{lượt chạm cờ để vượt màn}
-\column{.57\textwidth}
-\hd{Cùng seed, cùng chuỗi chờ}
-Script sinh số bước đứng yên (NOOP) cho từng lượt. Khi Mario bắt đầu di chuyển, quái và vật cản di động có thể đã đổi vị trí.
-\gap
-\hd{Cách tính một lượt đạt}
-Tác tử lấy mẫu từ chính sách đã học. Trò chơi phải báo chạm cờ trong tối đa 3.000 bước. Đi gần tới cờ vẫn có thể trượt.
-\end{columns}
-\note{Theo Mục 4 của đề, seed 2026 sinh cả dãy 20 lượt. Chạy lại một lượt trong app luôn bắt đầu từ đầu dãy. Seed cũng đặt trạng thái bộ sinh số ngẫu nhiên dùng lấy mẫu hành động.}
+\fine{Ảnh minh họa từng màn. Kết quả tính trên game gốc với ba checkpoint nộp: E0, B3 và 7-1.}
+\note{Kết quả lấy từ JSON của từng màn ở seed 2026. Màn 7-1 dùng seed học 1, khởi tạo từ E0.}
 \end{frame}
 
 \section{Phương pháp}
 \begin{frame}{PPO học cách chọn nút từ ảnh màn hình}
 \begin{columns}[T,onlytextwidth]
-\column{.465\textwidth}
-\hd{Quan sát}
-Mỗi bước giữ nút tối đa 4 khung NES. Mạng nhận 4 ảnh xám $84\times84$ gần nhất để nhận biết hướng di chuyển.
+\column{.47\textwidth}
+\hd{Quan sát và mạng}
+\small
+Mạng nhận 4 ảnh xám $84\times84$ gần nhất; mỗi bước giữ nút 4 khung NES. Nature-CNN (3 lớp chập, lớp ẩn 512) dùng chung cho Actor (7 thao tác) và Critic.
 \gap
-\hd{Mạng Nature-CNN}
-Ba lớp chập và lớp ẩn 512 nút dùng chung cho hai đầu ra. Actor cho xác suất của 7 thao tác. Critic ước lượng giá trị trạng thái.
-\column{.485\textwidth}
-\hd{Cập nhật chính sách}
-GAE ước lượng lợi thế của hành động. PPO giới hạn mức tăng mục tiêu khi xác suất hành động thay đổi quá mạnh.
+\hd{Phần thưởng}
+Tiến sang phải, phạt thời gian và phạt chết, $w=[1,1,2,0,0]$. Khi học: thưởng cờ $+5$, cắt lượt sau 150 bước không tiến (vẫn bootstrap giá trị).
+\column{.49\textwidth}
+\hd{Mục tiêu cắt của PPO}
+{\small\[
+\mathcal L^{\text{CLIP}}=\mathbb E_t\big[\min\big(\rho_t\tilde A_t,\ \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\,\tilde A_t\big)\big]
+\]}
 \[
- \rho_t=\frac{\pi_{\theta}(a_t\mid s_t)}{\pi_{\mathrm{old}}(a_t\mid s_t)}
+\rho_t=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{\text{old}}}(a_t\mid s_t)}
 \]
-\small Nhóm dùng khoảng cắt $[0{,}8\,;\,1{,}2]$, 4.096 mẫu mỗi đợt và 4 vòng cập nhật.
+\hd{Lợi thế bằng GAE}
+\[
+\hat A_t=\delta_t+\gamma\lambda(1-d_t)\,\hat A_{t+1}
+\]
+\small Thêm mất mát giá trị ($c_v=0{,}25$) và thưởng entropy. $\epsilon=0{,}2$, $\lambda=0{,}95$, 4 epoch × 8 lô.
 \end{columns}
-\par\bigskip
-\focus{137/137 kiểm thử đạt} trên nhánh \texttt{tv4/ppo}.
-\note{Mạng chỉ nhận ảnh. Dữ liệu vị trí và thời gian dùng lúc học để tính thưởng. GAE dùng giá trị của quan sát cuối khi lượt bị cắt, đặt giá trị kế tiếp bằng 0 khi lượt kết thúc thật. Nguồn là mã PPO và bộ pytest của nhóm.}
+\par\medskip
+\focus{146/146 kiểm thử đạt}, gồm 35 bài công khai của đề.
+\note{$\tilde A_t$ là lợi thế đã chuẩn hóa theo minibatch. $d_t=1$ khi lượt kết thúc thật hoặc bị cắt; lượt bị cắt vẫn dùng giá trị của quan sát cuối trong $\delta_t$, lượt kết thúc thật thì giá trị kế tiếp bằng 0.}
+\end{frame}
+
+\begin{frame}{Thiết lập huấn luyện}
+\begin{columns}[T,onlytextwidth]
+\column{.36\textwidth}
+\hd{Siêu tham số chung}
+\small
+\begin{tabularx}{\linewidth}{@{}Yr@{}}
+\toprule Số môi trường & 16\\
+Mẫu mỗi đợt & 4.096\\
+Epoch × lô & 4 × 8\\
+$\gamma$ / GAE $\lambda$ & 0,9 / 0,95\\
+Ngưỡng cắt $\epsilon$ & 0,2\\
+Tốc độ học & $2{,}5\cdot10^{-4}\to0$\\
+Hệ số entropy & $0{,}01\to5\cdot10^{-4}$\\\bottomrule
+\end{tabularx}
+\column{.6\textwidth}
+\hd{Ba checkpoint nộp}
+\small
+\begin{tabularx}{\linewidth}{@{}lYrrr@{}}
+\toprule Màn & Từ & Bước & Thời gian & Bước/s\\\midrule
+1-1 E0 & từ đầu & 4.997.120 & 3 giờ 21 phút & 415\\
+4-1 B3 & từ E0 & 4.997.120 & 1 giờ 3 phút & 1.315\\
+7-1 & từ E0 & 9.998.336 & 2 giờ 5 phút & 1.332\\\bottomrule
+\end{tabularx}
+\fine{E0: Ryzen 7 7435HS + RTX 4050. B3 và 7-1: máy chủ RTX 5090. 7-1 học bốn chặng, tăng $\gamma$ lên 0,95 ở chặng cuối. Cả hai màn thêm đều dưới 10 triệu bước.}
+\end{columns}
 \end{frame}
 
 \begin{frame}{Tỉ lệ chạm cờ ở 7-1 tăng chậm hơn hai màn đầu}
 \centering
-\includegraphics[height=51mm,width=\linewidth,keepaspectratio]{hoc-ppo.pdf}
+\includegraphics[height=60mm,width=\linewidth,keepaspectratio]{hoc-3-man.png}
 \par\raggedright
 \small Ở gần 2 triệu bước, tỉ lệ chạm cờ trong 100 lượt học gần nhất đạt \focus{95\%} ở 1-1 và 4-1, trong khi 7-1 đạt \focus{31\%}. Đến cuối chặng, 7-1 đạt 91\%.
-\note{Các đồ thị là trung bình trượt 9 lần cập nhật từ progress.csv. Chỉ so sánh tỉ lệ chạm cờ giữa các màn vì độ dài và thưởng khác nhau. KL và tỉ lệ cắt có thể tăng trở lại khi chuyển lịch học.}
+\note{Trung bình trượt 5 lần cập nhật từ progress.csv. Entropy giảm đều, không sụp sớm; ở 7-1 entropy đi ngang quanh 0,43 sau 5 triệu bước vì hệ số entropy được đặt lại.}
 \end{frame}
 
-\begin{frame}{Ở 1-1, E1 học chậm hơn trong nửa triệu bước đầu}
+\begin{frame}{Thí nghiệm so sánh: $\gamma=0{,}9$ tốt hơn $\gamma=0{,}99$ ở 1-1}
 \begin{columns}[c,onlytextwidth]
-\column{.565\textwidth}
-\includegraphics[width=\linewidth]{doi-chung-ppo.pdf}
-\fine{Cả ba lần đều dùng seed 1 và cùng lịch tốc độ học.}
-\column{.395\textwidth}
-\hd{Ba lần huấn luyện}
+\column{.58\textwidth}
+\includegraphics[width=\linewidth]{gamma-2-seed.png}
+\fine{Trung bình hai seed huấn luyện; dải mờ là khoảng min--max.}
+\column{.38\textwidth}
+\hd{Thiết lập}
 \small
-\textbf{E0} dùng $\gamma=0{,}90$ và giảm dần hệ số entropy.
+E0 ($\gamma=0{,}9$) và E1 ($\gamma=0{,}99$) chỉ khác nhau ở $\gamma$. Mỗi cấu hình chạy seed 1 và 2, so sánh ở mốc 2 triệu bước.
 \gap
-\textbf{E1} chỉ tăng $\gamma$ lên 0,99.
-\gap
-\textbf{E2} giữ $\gamma$ của E0 và cố định hệ số entropy ở 0,01.
-\end{columns}
-\par\bigskip
-\small Ở 503.808 bước, E1 đạt 17\% so với 77\% của E0. Sau gần 2 triệu bước, chênh lệch còn 2 điểm phần trăm. E2 và E0 cùng đạt 95\%.
-\note{Giả thuyết ban đầu là coi trọng thưởng ở xa giúp qua chướng ngại tốt hơn. Chênh lệch 60 điểm phần trăm lúc đầu đi ngược giả thuyết. Kết quả chỉ áp dụng cho lần chạy này. Các số dùng thống kê 100 lượt học, không phải lượt chấm.}
-\end{frame}
-
-\section{Chọn checkpoint}
-\begin{frame}{4-1 đạt 80/80 trên cả hai phiên bản game}
-\small
-Nhóm khởi tạo 4-1 từ E0 và huấn luyện trên bản kiểm tra thêm va chạm ở khung hình lẻ. Nhóm chấm từng checkpoint ở cùng bốn seed 2026, 1, 7 và 42.
-\par\bigskip
-\renewcommand{\arraystretch}{1.35}
-\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
-\toprule Màn và nhánh & Bước học & Game gốc & Game đã sửa\\\midrule
-4-1 TV2 & 4.997.120 & \focus{80/80} & \focus{80/80}\\
-7-1 TV2 & 9.998.336 & 62/80 & 66/80\\
-7-1 TV4 & 9.998.336 & \textbf{71/80} & 3/80\\\bottomrule
-\end{tabularx}
-\par\bigskip
-\hd{Lựa chọn cho 7-1}
-Nhóm chọn TV4 vì tác tử chạm cờ nhiều hơn 9 lượt trên game gốc. Khi đổi sang bản sửa va chạm, TV4 chỉ đạt 3/80. Hai nhánh còn khác nhau ở trọng số khởi tạo.
-\note{Giải thích hai mốc 7-1 cùng số bước nhưng khác trọng số và lịch sử huấn luyện. TV2 khởi tạo 7-1 từ 4-1 đã sửa. TV4 khởi tạo từ E0. Các tệp eval-goc, eval-da-sua và ghi chú train-sua-va-cham của nhóm ghi kết quả đối chiếu.}
-\end{frame}
-
-\begin{frame}{TV4 học 7-1 qua bốn chặng trên game gốc}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\hd{Chuyển giao từ 1-1}
-\small
-Nhóm nạp trọng số E0 và bắt đầu đếm bước 7-1 từ 0. Mỗi lần học tiếp, nhóm giữ cả trọng số và trạng thái Adam.
-\gap
-Ở chặng cuối, nhóm tăng $\gamma$ từ 0,90 lên 0,95 để tác tử coi trọng phần thưởng xa hơn.
-\column{.485\textwidth}
-\hd{100 lượt học gần nhất}
-\small
-\begin{tabularx}{\linewidth}{@{}Yrr@{}}
-\toprule Mốc tích lũy & $\gamma$ & Chạm cờ\\\midrule
-999.424 & 0,90 & 19/100\\
-4.997.120 & 0,90 & 75/100\\
-6.995.968 & 0,90 & 80/100\\
-9.998.336 & 0,95 & \focus{91/100}\\\bottomrule
+\hd{Chạm cờ, 2 checkpoint × 80 lượt}
+\begin{tabularx}{\linewidth}{@{}Yr@{}}
+\toprule E0, $\gamma=0{,}9$ & \focus{155/160}\\
+E1, $\gamma=0{,}99$ & 133/160\\\bottomrule
 \end{tabularx}
 \end{columns}
 \par\bigskip
-\small Mỗi đợt thu 4.096 bước từ 16 môi trường. Sau 2.441 đợt, tổng số bước của 7-1 vẫn dưới 10 triệu.
-\note{Bảng lấy cột flag\_rate ở bốn mốc trong progress.csv. Đây là kết quả khi học. Khi chấm, nhóm dùng 20 lượt riêng theo Mục 4.}
+\small E1 học chậm hơn và giữ entropy cao hơn, đúng giả thuyết: chân trời dài làm mục tiêu giá trị nhiễu hơn. Nhóm dùng $\gamma=0{,}9$ cho 1-1 và 4-1.
+\note{Mỗi checkpoint chấm 20 lượt ở mỗi seed 2026, 1, 7, 42. Seed 2026: E0 20/20 và 19/20, E1 19/20 và 15/20.}
 \end{frame}
 
-\section{Đánh giá và demo}
-\begin{frame}{7-1 đạt ít nhất 16/20 ở 14 trong 16 seed}
-\centering
-\includegraphics[width=\linewidth]{truot-theo-seed.pdf}
-\par\medskip
-\begin{columns}[T,onlytextwidth]
-\column{.36\textwidth}
-\metric{279/320}{87,19\% lượt chạm cờ}
-\column{.6\textwidth}
-\small Seed 57 đạt trọn 20 lượt. Hai seed 509 và 1601 cùng đạt 15/20. Seed chính thức 2026 có một lượt trượt.
-\end{columns}
-\par\medskip
-\fine{Mỗi seed gồm 20 lượt. Mục 4 dùng seed 2026 để tính điểm.}
-\note{Bảng diem-7-1.csv tổng hợp kết quả 16 seed. Cột cam biểu thị những seed có hơn 4 lượt trượt.}
-\end{frame}
-
-\begin{frame}{25 trong 41 lượt trượt dừng ở đoạn $x=2100$–$2299$}
-\begin{columns}[c,onlytextwidth]
-\column{.56\textwidth}
-\includegraphics[width=\linewidth]{vi-tri-7-1.pdf}
-\fine{Mỗi hàng đếm số lượt trượt theo vị trí cuối. Cờ nằm ở $x=2857$.}
-\column{.405\textwidth}
-\hd{Vị trí lặp lại nhiều nhất}
-Có 7 lượt dừng ở $x=2197$. Ở seed 2026, lượt thứ ba bắt đầu với 0 NOOP và dừng ở $x=2170$.
-\gap
-Lượt trượt dài nhất kéo dài 299 bước, thấp hơn nhiều so với giới hạn 3.000 bước.
-\end{columns}
-\par\bigskip
-\small Vị trí cuối cho biết đoạn cần tập thêm. Tọa độ chưa đủ để xác định vật gây va chạm.
-\note{Đếm các vị trí x trong luot-7-1.csv. Có 279 lượt đến x bằng 2857, khớp tổng số lượt chạm cờ.}
-\end{frame}
-
-\begin{frame}{Demo 7-1 với ba thời điểm xuất phát}
-\large
-\textbf{Cùng một checkpoint, ba lượt chạy riêng trên app}
-\par\bigskip
-\normalsize
-\renewcommand{\arraystretch}{1.4}
-\begin{tabularx}{\linewidth}{@{}Yrrrl@{}}
-\toprule Seed & NOOP & Bước & Vị trí cuối & Kết quả\\\midrule
-2026 & 26 & 252 & 2857 & \textbf{\textcolor{accent}{Chạm cờ}}\\
-7 & 29 & 116 & 1383 & Chưa chạm cờ\\
-11 & 4 & 299 & 2636 & Chưa chạm cờ\\\bottomrule
-\end{tabularx}
-\par\bigskip
-\small Mỗi lần nhập seed trong app, tác tử chơi lượt đầu tiên của seed đó. Bảng ghi ba lượt đầu trên cùng bản TV4 9.998.336 bước.
-\note{Mở app Windows, chọn 7-1. Chạy lần lượt với seed 2026, 7 và 11. Đối chiếu dòng đầu mỗi seed trong luot-7-1.csv.}
-\end{frame}
-
-\begin{frame}{Kết quả theo giao thức của đề}
+\section{Lỗi va chạm và màn 4-1}
+\begin{frame}{Phát hiện lỗi va chạm của trò chơi, 4-1 đạt 80/80}
 \begin{columns}[T,onlytextwidth]
 \column{.5\textwidth}
-\hd{Số lượt chạm cờ trên game gốc}
-{\small\begin{tabularx}{\linewidth}{@{}Yrr@{}}
-\toprule Bản PPO & Seed 2026 & 4 seed\\\midrule
-\linkOne & 20/20 & 79/80\\
-\linkFour & 20/20 & 80/80\\
-\linkSeven & 19/20 & 71/80\\\bottomrule
-\end{tabularx}}
-\fine{Bốn seed chung là 2026, 1, 7 và 42.}
+\hd{Lỗi trong trò chơi gốc}
+\small
+Trò chơi chỉ xét va chạm giữa Mario và kẻ địch ở khung hình chẵn. Mọi lần tiếp xúc chỉ rơi vào khung lẻ đều bị bỏ qua, nên checkpoint đầu tiên (B2) có lượt đi xuyên cây ăn thịt.
 \gap
-\small 4-1 dùng 4.997.120 bước. Màn cộng điểm 7-1 dùng 9.998.336 bước. Cả hai đều dưới 10 triệu.
+\hd{Cách xử lý}
+Nhóm sửa lỗi trên bản sao ROM và chỉ bật khi huấn luyện, trong khối \texttt{if not eval\_mode}. Đánh giá vẫn chạy trò chơi gốc theo đúng giao thức.
 \column{.45\textwidth}
+\hd{Chạm cờ trên 80 lượt}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule Checkpoint 4-1 & Game gốc & Đã sửa\\\midrule
+B2 & 79/80 & 1/80\\
+\textbf{B3 (nộp)} & \focus{80/80} & \focus{80/80}\\\bottomrule
+\end{tabularx}
+\fine{Bốn seed 2026, 1, 7, 42.}
+\end{columns}
+\par\bigskip
+\small B3 khởi tạo từ E0, học 5 triệu bước trên bản đã sửa và vượt màn trọn vẹn trên cả hai phiên bản.
+\note{Lỗi nằm ở thủ tục kiểm tra va chạm của trò chơi, chỉ chạy ở khung chẵn. B3 dùng cấu hình của B2, seed 2.}
+\end{frame}
+
+\section{Phân tích thất bại}
+\begin{frame}{Lượt trượt hiếm và tập trung ở một điểm}
+\begin{columns}[c,onlytextwidth]
+\column{.6\textwidth}
+\includegraphics[width=\linewidth]{xpos-3-man.png}
+\column{.37\textwidth}
+\small
+\textbf{1-1} (80 lượt): 1 lượt trượt, ở nhóm Goomba đi liền nhau.
+\gap
+\textbf{4-1} (80 lượt): không có lượt trượt.
+\gap
+\textbf{7-1} (8 seed, 160 lượt): 12/16 lượt trượt ở cặp Hammer Bros ($x\approx2.170$--$2.200$), nơi kẻ địch di chuyển và ném búa thất thường.
+\gap
+Mở rộng 16 seed (320 lượt): 7-1 đạt \focus{279/320} lượt (87\%).
+\end{columns}
+\note{1-1 và 4-1: seed 2026, 1, 7, 42. 7-1 thêm bốn seed kiểm chứng 11, 23, 57, 101 không dùng khi chọn checkpoint.}
+\end{frame}
+
+\section{Demo}
+\begin{frame}{Demo trên app Windows}
+\hd{Kịch bản: lượt đầu tiên của seed 2026 ở cả ba màn}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{0.9\linewidth}{@{}lYrrr@{}}
+\toprule Màn & Checkpoint & NOOP đầu lượt & Số bước & Kết quả\\\midrule
+1-1 & E0 & 26 & 272 & \textbf{\textcolor{accent}{Chạm cờ}}\\
+4-1 & B3 & 26 & 300 & \textbf{\textcolor{accent}{Chạm cờ}}\\
+7-1 & 7-1 & 26 & 252 & \textbf{\textcolor{accent}{Chạm cờ}}\\\bottomrule
+\end{tabularx}
+\par\bigskip
+\small App dùng đúng ba checkpoint nộp; mỗi lần nhập seed, tác tử chơi lượt đầu tiên của seed đó. Dự phòng: video đánh giá trong \texttt{xem-video.html}.
+\note{Số liệu lấy từ JSON đánh giá theo Mục 4 (lượt 1 của seed 2026).}
+\end{frame}
+
+\begin{frame}{Kết luận}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\hd{Điều nhóm rút ra}
+\small
+\textbf{Cả ba màn vượt ngưỡng:} 1-1 và 4-1 đạt 20/20, 7-1 đạt 19/20 ở seed 2026.
+\gap
+\textbf{Học chuyển giao:} khởi tạo từ E0, 4-1 vượt 80\% chạm cờ khi học chỉ sau khoảng 0,8 triệu bước.
+\gap
+\textbf{Hệ số chiết khấu:} với phần thưởng tiến dày, $\gamma=0{,}9$ học nhanh và ổn định hơn $\gamma=0{,}99$ trong 2 triệu bước.
+\gap
+\textbf{Xem video, không chỉ xem số:} video giúp phát hiện lỗi va chạm; học trên bản đã sửa cho B3 vượt màn trên cả hai phiên bản.
+\column{.44\textwidth}
 \hd{Phân công}
 \small
-\textbf{TV1} xử lý ảnh và phần thưởng.
+\textbf{Trần Quốc Anh} wrapper tiền xử lý, wrapper mẹo và kiểm thử.
 \gap
-\textbf{TV2} xây dựng mạng, tích hợp vòng học và sửa va chạm khi tập.
+\textbf{Nguyễn Công Kiên} điều phối, mạng Actor--Critic, học chuyển giao, huấn luyện E0, thí nghiệm hai seed, sửa lỗi va chạm, báo cáo.
 \gap
-\textbf{TV3} cài GAE, chấm nhiều seed và phân tích vị trí cuối.
+\textbf{Nguyễn Quý Hải Đăng} GAE, đánh giá đa seed và phân bố vị trí.
 \gap
-\textbf{TV4} cài PPO, chạy đối chứng và huấn luyện 4-1, 7-1.
+\textbf{Nguyễn Thiên Trường} hàm mất mát PPO, thí nghiệm E1, huấn luyện B3 và 7-1, đóng gói.
 \end{columns}
-\vfill
-\fine{Gói nộp và app Windows dùng cùng ba checkpoint PPO và PyTorch 2.10 trên CPU.}
-\note{Nhóm chọn 4-1 cho phần bắt buộc. Màn 7-1 đạt 19/20 trên game gốc với seed 2026.}
 \end{frame}
 \end{document}

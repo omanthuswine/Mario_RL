@@ -25,7 +25,7 @@ Bảng trên dùng game gốc, seed 2026, 20 lượt mỗi màn và tối đa 3.
 
 ## Biên dịch báo cáo và slide
 
-Báo cáo và slide đều dùng Beamer với theme Madrid. Giữ `hinh/` cạnh [báo cáo `.tex`](../bao-cao/bao-cao.tex) hoặc [slide `.tex`](../trinh-chieu/trinh-chieu.tex). Chạy từ gốc repo hoặc gốc gói đã giải nén với Tectonic.
+Báo cáo dùng lớp `article`, slide dùng Beamer với theme Madrid, cả hai biên dịch bằng XeLaTeX. Giữ `hinh/` cạnh [báo cáo `.tex`](../bao-cao/bao-cao.tex) hoặc [slide `.tex`](../trinh-chieu/trinh-chieu.tex). Chạy từ gốc repo hoặc gốc gói đã giải nén với Tectonic.
 
 ```bash
 cd bao-cao

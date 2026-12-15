@@ -141,9 +141,10 @@ def plot(run_dirs, labels=None, panels=None, smooth_n=1, cols=4, out=None, title
         elif "flag" in key:
             ax.set_ylim(-0.03, 1.03)
             ax.axhline(FLAG_THRESHOLD, color=MUTED, lw=0.8)
-            ax.annotate(f"ngưỡng {FLAG_THRESHOLD:g}", (0, FLAG_THRESHOLD),  # bên trái: đầu huấn luyện cờ còn ~0
-                        xycoords=("axes fraction", "data"), xytext=(3, 3), textcoords="offset points",
-                        ha="left", va="bottom", color=INK2, fontsize=7)
+            ax.annotate(f"ngưỡng {FLAG_THRESHOLD:g}", (1, FLAG_THRESHOLD),  # góc phải, dưới đường: các đường cong thường đã vượt ngưỡng
+                        xycoords=("axes fraction", "data"), xytext=(-3, -3), textcoords="offset points",
+                        ha="right", va="top", color=INK2, fontsize=7, zorder=5,
+                        bbox=dict(boxstyle="square,pad=0.15", fc=SURFACE, ec="none", alpha=0.85))
         if drawn:
             used.append(ax)
     xmax = max((ax.get_xlim()[1] for ax in used), default=1)

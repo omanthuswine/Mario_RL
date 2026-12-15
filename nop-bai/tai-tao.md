@@ -86,4 +86,13 @@ PPO dùng GAE với λ = 0,95, ngưỡng cắt 0,2 và 4 vòng cập nhật trê
 ### Đọc số liệu
 
 * `progress.csv` chứa đủ 2.441 đợt cập nhật của 7-1 từ bước 4.096 đến 9.998.336. `evals.csv` ghi 5 lượt kiểm tra nội bộ mỗi mốc. Ở mốc cuối, 3/5 lượt nội bộ chạm cờ. Kết quả dùng tính điểm là 19/20 lượt trong `danh-gia/ket-qua.json` theo giao thức Mục 4.
-* Gói ZIP chứa một checkpoint cho mỗi màn. Để tái tạo đối chứng 1-1 trong báo cáo, dùng `configs/1-1-tv4-e1.yaml` và `configs/1-1-tv4-e2.yaml` với tùy chọn `--config` của `python -m mario_ppo.train`. So sánh với E0 tại mốc 1.998.848 bước.
+* Gói ZIP chứa một checkpoint cho mỗi màn. Thí nghiệm so sánh γ trong báo cáo (Mục 4) gồm E0 (γ = 0,9) và E1 (γ = 0,99), mỗi cấu hình chạy seed huấn luyện 1 và 2, ngân sách 1.998.848 bước với lịch tốc độ học và entropy của lần chạy 4.997.120 bước. Từ gốc repo:
+
+```bash
+python -m mario_ppo.train --config configs/1-1-e0.yaml seed=1 algo.total_steps=1998848 run_dir=hoc-gamma/e0-s1
+python -m mario_ppo.train --config configs/1-1-e0.yaml seed=2 algo.total_steps=1998848 run_dir=hoc-gamma/e0-s2
+python -m mario_ppo.train --config configs/1-1-tv4-e1.yaml seed=1 run_dir=hoc-gamma/e1-s1
+python -m mario_ppo.train --config configs/1-1-tv4-e1.yaml seed=2 run_dir=hoc-gamma/e1-s2
+```
+
+  Cấu hình thực chạy, log và JSON đánh giá bốn seed nằm ở `nop-bai/ket-qua/1-1-e0/`, `1-1-e0-s2/`, `1-1-e1/` và `1-1-e1-s2/`. Với E0 seed 1, báo cáo dùng checkpoint 2.002.944 bước của lần chạy 4.997.120 bước.

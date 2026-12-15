@@ -23,3 +23,13 @@ Trong thí nghiệm TV2, các tệp được lưu trong thư mục `checkpoints`
 |---|---|
 | `step_004997120.pt` | `783638fdb4f20a100edec94d2911c8daa3ae6e9b871b67f7a774df6ff14f974c` |
 | `step_009998336.pt` | `cfa900e2084f2b58d17068acf8340df5da05faa14509f1bf627238d2c4c42b0a` |
+
+## Ba checkpoint đối chứng trên game đã sửa
+
+Bảng 6 của báo cáo so sánh thêm ba checkpoint huấn luyện trên game gốc. Lệnh: `python scripts/eval_seeds.py --ckpt <checkpoint> --level <màn> --seeds 2026 1 7 42 --episodes 20 --torch-threads 2 --fixed-game --out eval-da-sua.json`. Trường `checkpoint_sha256` trong từng JSON xác định đúng tệp đã chấm.
+
+| Checkpoint | Game gốc | Game đã sửa | Nơi thất bại chính trên game đã sửa |
+|---|---:|---:|---|
+| [E0, 1-1](e0-s1/eval-da-sua.json) | 79/80 | 79/80 | một lượt, x = 1796 |
+| [B2, 4-1](4-1-b2/eval-da-sua.json) | 79/80 | 1/80 | cây ăn thịt, x = 1854 (79 lượt) |
+| [7-1 nộp](7-1-nop/eval-da-sua.json) | 71/80 | 3/80 | cây ăn thịt, x ≈ 1755 (58/77 lượt) |

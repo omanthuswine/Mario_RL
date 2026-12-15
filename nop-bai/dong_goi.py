@@ -188,11 +188,15 @@ def _ppo_materials(root, records, manifest):
              "nop-bai/ppo/tai_luyen.py", "nop-bai/ppo/kiem_tra.py",
              "nop-bai/ppo/diem-7-1.csv", "nop-bai/ppo/luot-7-1.csv"]
     for folder in ("bao-cao", "trinh-chieu"):
-        names.append(f"{folder}/{folder}.tex")
-        for chart in ("hoc-ppo", "doi-chung-ppo", "truot-theo-seed", "vi-tri-7-1"):
-            names.append(f"{folder}/hinh/{chart}.pdf")
-    for level in ("1-1", "4-1", "7-1"):
-        names.append(f"trinh-chieu/hinh/demo-{level}.png")
+        tex = f"{folder}/{folder}.tex"
+        names.append(tex)
+        # Lấy đúng các hình mà tệp .tex dùng, để biên dịch lại được từ gói.
+        for chart in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", (root / tex).read_text(encoding="utf-8")):
+            names.append(f"{folder}/hinh/{chart}")
+    # Bằng chứng cho bảng so sánh trò chơi gốc và trò chơi đã sửa trong báo cáo.
+    evidence = root / "nop-bai/ket-qua/sua-va-cham"
+    names.append("nop-bai/ket-qua/sua-va-cham/README.md")
+    names += sorted(p.relative_to(root).as_posix() for p in evidence.glob("*/*.json"))
     for name in _source_paths(root, "HEAD"):
         if PurePosixPath(name).parts[0] in SOURCE_DIRS and not name.endswith(".md"):
             names.append(name)
