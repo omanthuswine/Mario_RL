@@ -62,7 +62,23 @@ E1 cuối đạt 16/20, 17/20, 20/20 ở các seed 1, 7, 42; E2 cuối đạt 19
 
 Mỗi thư mục chạy giữ cấu hình đã dùng. Khi chạy lại để đối chiếu, đặt `run_dir` khác để giữ nguyên log và checkpoint ban đầu.
 
-## B2 nộp màn thưởng 4-1
+## B3 nộp màn thưởng 4-1
+
+B3 là checkpoint 4-1 được nộp, thay cho B2. B3 dùng cấu hình của B2, khởi tạo từ E0, seed 2, ngân sách 4.997.120 bước, và huấn luyện trên trò chơi đã sửa lỗi bỏ sót va chạm (`env.fix_collision: true`, xem `mario_ppo/rom_fix.py`). Tùy chọn này chỉ có hiệu lực khi `eval_mode=False`; đánh giá luôn chạy trò chơi gốc. Mã huấn luyện ở commit `fd68e34` (giống `f8c489d` của nhánh TV2, chỉ khác chuỗi mô tả trong `ppo.py`), chạy trên RTX 5090. Đặt checkpoint E0 theo hướng dẫn trên rồi chạy từ gốc repo:
+
+```bash
+python -m mario_ppo.train --config configs/4-1-sua-va-cham.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt run_dir=runs/qua-dem/4-1-s2 seed=2 algo.total_steps=4997120
+```
+
+Lệnh trên là bước 4-1 của `scripts/train_qua_dem.py`. Checkpoint nộp là `runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt`, SHA-256 `783638fdb4f20a100edec94d2911c8daa3ae6e9b871b67f7a774df6ff14f974c`, tải tại [Release tv4-sua-va-cham-v1](https://github.com/omanthuswine/Mario_RL/releases/tag/tv4-sua-va-cham-v1). Đánh giá theo Mục 4:
+
+```bash
+python -m mario_ppo.evaluate --ckpt runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt --level 4-1 --episodes 20 --seed 2026 --out ket-qua-4-1.json --video 4-1.mp4
+```
+
+Kết quả báo cáo là 20/20 ở seed 2026 và 80/80 trên bốn seed 2026, 1, 7, 42, cả trên trò chơi gốc lẫn trò chơi đã sửa (`scripts/eval_seeds.py --fixed-game`). Cấu hình thực chạy và JSON đánh giá nằm ở `nop-bai/ket-qua/sua-va-cham/4-1-s2/`.
+
+## B2 trên màn 4-1 (không nộp, đã thay bằng B3)
 
 B2 huấn luyện bằng mã ở commit `ae563d4` với Python 3.12.3, PyTorch 2.10.0+cu128 và NumPy 1.26.4 trên RTX 5090. Môi trường dùng `gymnasium==1.4.0`, `mo-gymnasium==1.3.2` và `nes-py==8.2.1`. Đặt checkpoint E0 theo hướng dẫn trên rồi chạy từ gốc repo.
 

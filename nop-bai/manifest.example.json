@@ -14,13 +14,13 @@
       "video": "nop-bai/output/danh-gia/1-1.mp4"
     },
     {
-      "label": "b2-s2",
+      "label": "b3-s2",
       "level": "4-1",
-      "run_dir": "runs/4-1/tv4-b2-s2",
-      "checkpoint": "runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt",
-      "code_commit": "ae563d4",
-      "evaluation": "nop-bai/ket-qua/4-1-b2/ket-qua-4-1.json",
-      "video": "runs/4-1/tv4-b2-s2/evaluation/step_002998272.mp4"
+      "run_dir": "runs/qua-dem/4-1-s2",
+      "checkpoint": "runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt",
+      "code_commit": "fd68e34",
+      "evaluation": "nop-bai/ket-qua/sua-va-cham/4-1-s2/ket-qua-4-1.json",
+      "video": "nop-bai/output/danh-gia/4-1.mp4"
     },
     {
       "label": "7-1-cong-diem",
