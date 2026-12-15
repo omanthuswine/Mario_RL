@@ -1,6 +1,6 @@
 # PPO 4-1 và 7-1 sau khi sửa lỗi bỏ sót va chạm
 
-[Tải checkpoint](https://github.com/omanthuswine/Mario_RL/releases/tag/tv4-sua-va-cham-v1) · [Tóm tắt của script TV2](tom-tat.txt) · [Cách huấn luyện](../../../ghi-chu/train-sua-va-cham.md)
+[Tóm tắt của script TV2](tom-tat.txt) · [Cách huấn luyện](../../../ghi-chu/train-sua-va-cham.md)
 
 Chạy `python scripts/train_qua_dem.py` theo bản TV2 `f8c489d` trên RTX 5090. PPO học 4-1 từ E0 rồi dùng checkpoint 4-1 seed 2 để học 7-1 seed 1. Cả hai chặng dùng `env.fix_collision: true` khi train.
 
@@ -15,7 +15,7 @@ Mỗi seed gồm 20 lượt với tối đa 3.000 bước tác tử mỗi lượ
 
 ## Đối chiếu checkpoint
 
-Đặt tệp tải từ Release trong thư mục `checkpoints` tương ứng của `runs/qua-dem/4-1-s2` và `runs/qua-dem/7-1-s1`. Bảng ghi SHA-256 của từng tệp.
+Các tệp được lưu trong thư mục `checkpoints` tương ứng của `runs/qua-dem/4-1-s2` và `runs/qua-dem/7-1-s1`. Bảng ghi SHA-256 của từng tệp.
 
 | Tệp | SHA-256 |
 |---|---|
