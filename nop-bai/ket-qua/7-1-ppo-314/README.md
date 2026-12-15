@@ -14,7 +14,7 @@ Khi chấm, script gốc lấy mẫu hành động theo chính sách trên CPU v
 
 ## Chấm lại
 
-Tải [step_011927552.pt](https://github.com/omanthuswine/Mario_RL/releases/download/tv4-ppo-7-1-314/step_011927552.pt) từ GitHub Release. Đặt tệp tại thư mục gốc của repo và kiểm tra SHA-256 trước khi nạp.
+Đặt tệp `step_011927552.pt` tại thư mục gốc của repo và kiểm tra SHA-256 trước khi nạp.
 
 ```text
 8b3374adab14fe1d1ac9f7251c4d62fb23892b5a408a1f62b93befaa83bedb55
