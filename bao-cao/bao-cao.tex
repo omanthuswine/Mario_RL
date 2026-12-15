@@ -82,10 +82,10 @@
 \small
 \begin{tabular}{@{}lll@{}}
 \rowcolor{rowhead}\head{Họ và tên} & \head{MSSV} & \head{Mã} \\
-Quốc Anh \CHO & \CHO & TV1 \\
-Công Kiên \CHO & \CHO & TV2 \\
-Hải Đăng \CHO & \CHO & TV3 \\
-Trường \CHO & \CHO & TV4 \\
+Trần Quốc Anh & \CHO & TV1 \\
+Nguyễn Công Kiên & \CHO & TV2 \\
+Nguyễn Quý Hải Đăng & \CHO & TV3 \\
+Nguyễn Thiên Trường & \CHO & TV4 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -183,7 +183,7 @@ NOOP ngẫu nhiên đầu lượt & 0--30 & Cắt chuẩn gradient & 0,5 \\
 \begin{tabularx}{\textwidth}{@{}llLrrrc@{}}
 \rowcolor{rowhead}\head{Màn} & \head{Lần chạy} & \head{Phần riêng} & \head{Số bước} & \head{Thời gian} & \head{Bước/giây} & \head{Máy} \\
 1-1 & E0 & Seed 1, từ đầu & 4.997.120 & 3 giờ 30 phút & 399 & A \\
-4-1 & B3 & Seed 2, khởi tạo từ E0, trò chơi đã sửa & 4.997.120 & \CHO & \CHO & C \\
+4-1 & B3 & Seed 2, khởi tạo từ E0, trò chơi đã sửa & 4.997.120 & 1 giờ 3 phút & 1.315 & C \\
 7-1 & 7-1 & Seed 1, khởi tạo từ E0, $\gamma=0{,}95$ ở đoạn cuối & 9.998.336 & 2 giờ 3 phút & 1.350 & C \\
 \bottomrule
 \end{tabularx}
@@ -201,14 +201,14 @@ NOOP ngẫu nhiên đầu lượt & 0--30 & Cắt chuẩn gradient & 0,5 \\
 
 \textbf{Màn 1-1 (Hình~\ref{fig:e0}).} Lợi tức trung bình 100 lượt gần nhất tăng từ 13,3 lên 105,1 sau 2M bước rồi ổn định quanh 106. Tỉ lệ chạm cờ khi huấn luyện đạt 0,95 sau 2M bước; đánh giá định kỳ 5 lượt đạt 5/5 ở mọi checkpoint từ 1,0M bước. Entropy giảm đều từ 1,94 xuống 0,34, không sụp sớm. KL xấp xỉ trung bình 0,0058 (lớn nhất 0,036) và tỉ lệ cắt giảm dần về 0 cùng tốc độ học, cho thấy các bước cập nhật ổn định. Mất mát giá trị tăng vọt ngay sau hai lần nối tiếp, trùng thời điểm thống kê chuẩn hóa phần thưởng bị đặt lại.
 
-\textbf{Màn 4-1 (Hình~\ref{fig:b3}).} \CHO[: nhận xét đường cong B3]
+\textbf{Màn 4-1 (Hình~\ref{fig:b3}).} Nhờ khởi tạo từ E0, lợi tức tăng nhanh từ 12,6 lên 111,6 sau 1M bước rồi ổn định quanh 121; vị trí cuối trung bình đạt 3.593, tức cuối màn, từ khoảng 4M bước. Tỉ lệ chạm cờ khi huấn luyện vượt 0,8 lần đầu ở khoảng 0,82M bước và đạt trung bình 0,99 ở 1M bước cuối; đánh giá định kỳ đạt 5/5 ở mọi checkpoint từ 1,5M bước. Entropy giảm đều từ khoảng 0,8 xuống 0,20; KL xấp xỉ trung bình 0,0071 (lớn nhất 0,038) và tỉ lệ cắt giảm dần về 0, cho thấy lần chạy liền một mạch ổn định.
 
 \textbf{Màn 7-1 (Hình~\ref{fig:71}).} Lợi tức tăng từ 14,6 lên 94,4, vị trí cuối trung bình từ 543 lên 2.789 và tỉ lệ chạm cờ khi huấn luyện từ 0 lên 0,91. Màn này học chậm hơn 1-1 rõ rệt: tỉ lệ chạm cờ khi huấn luyện lần đầu đạt 0,8 ở khoảng 4,3M bước, dao động quanh 0,75 trong đoạn 5M--8M bước và đạt trung bình 0,83 ở 1M bước cuối. KL xấp xỉ và tỉ lệ cắt tăng nhẹ mỗi lần đặt lại lịch tốc độ học.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.7\textwidth]{tv4-b2-4-1.png}
-\caption{B3 trên màn 4-1. \CHO[: thay bằng đường cong của B3]}\label{fig:b3}
+\includegraphics[width=0.7\textwidth]{b3-4-1.png}
+\caption{B3 trên màn 4-1 (trò chơi đã sửa lỗi va chạm).}\label{fig:b3}
 \vspace{6pt}
 \includegraphics[width=0.7\textwidth]{tv4-7-1.png}
 \caption{Lần chạy 7-1.}\label{fig:71}
