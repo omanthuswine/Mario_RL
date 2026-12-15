@@ -1,4 +1,6 @@
-# PPO 4-1 và 7-1 sau khi sửa lỗi bỏ sót va chạm
+# Thí nghiệm TV2 về sửa va chạm trên 4-1 và 7-1
+
+**Phạm vi sử dụng trong bài nộp.** Nhóm chọn 4-1 của TV2. Kết quả 7-1 bên dưới chỉ dùng làm đối chứng lịch sử. Gói hiện tại dùng [7-1 của TV4 tại 9.998.336 bước](../7-1/README.md), đạt 19/20 với seed 2026 và 279/320 lượt trên game gốc.
 
 [Tóm tắt của script TV2](tom-tat.txt) · [Cách huấn luyện](../../../ghi-chu/train-sua-va-cham.md)
 
@@ -11,11 +13,11 @@ Chạy `python scripts/train_qua_dem.py` theo bản TV2 `f8c489d` trên RTX 5090
 | [7-1 gốc](7-1-s1/eval-goc.json) | 14 | 15 | 17 | 16 | 62/80 (77,5%) |
 | [7-1 sửa va chạm](7-1-s1/eval-da-sua.json) | 15 | 16 | 17 | 18 | 66/80 (82,5%) |
 
-Mỗi seed gồm 20 lượt với tối đa 3.000 bước tác tử mỗi lượt. Cột ĐẠT trong tóm tắt dùng tỷ lệ chạm cờ trung bình từ 80% trên game đã sửa. Màn 7-1 đạt trung bình nhưng seed 2026 chỉ có 15/20 trên bản sửa, nên `all_solved` trong JSON là `false`. Trên game gốc, 7-1 chưa đạt tiêu chí thay checkpoint nộp của nhóm (71/80 và ít nhất 16/20 ở seed 2026). Điểm chạm cờ không chứng nhận các lượt sạch từng pixel.
+Mỗi seed gồm 20 lượt với tối đa 3.000 bước tác tử mỗi lượt. Cột ĐẠT trong tóm tắt dùng tỷ lệ chạm cờ trung bình từ 80% trên game đã sửa. Ở thí nghiệm TV2, màn 7-1 đạt trung bình nhưng seed 2026 chỉ có 15/20 trên bản sửa, nên `all_solved` trong JSON là `false`. Trên game gốc, bản 7-1 của TV2 chưa đạt tiêu chí thay checkpoint nộp của nhóm (71/80 và ít nhất 16/20 ở seed 2026). Điểm chạm cờ không chứng nhận các lượt sạch từng pixel.
 
 ## Đối chiếu checkpoint
 
-Các tệp được lưu trong thư mục `checkpoints` tương ứng của `runs/qua-dem/4-1-s2` và `runs/qua-dem/7-1-s1`. Bảng ghi SHA-256 của từng tệp.
+Trong thí nghiệm TV2, các tệp được lưu trong thư mục `checkpoints` tương ứng của `runs/qua-dem/4-1-s2` và `runs/qua-dem/7-1-s1`. Bảng ghi SHA-256 của từng tệp.
 
 | Tệp | SHA-256 |
 |---|---|

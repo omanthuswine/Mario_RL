@@ -1,58 +1,52 @@
 {
-  "group": "DIEN_SO_NHOM",
+  "group": "4",
   "report": "bao-cao/bao-cao.pdf",
-  "slides": "trinh-chieu/trinh-chieu.pptx",
+  "slides": "trinh-chieu/trinh-chieu.pdf",
   "reproduction": "nop-bai/tai-tao.md",
+  "submission_commit": "7ade7339ad714dac9604071f18ec7bb31f897c19",
+  "profile": "nhom-4-ppo",
   "runs": [
     {
       "label": "e0-s1",
       "level": "1-1",
       "run_dir": "runs/1-1/e0-s1",
-      "checkpoint": "runs/1-1/e0-s1/checkpoints/DIEN_CHECKPOINT.pt",
-      "code_commit": "DIEN_COMMIT_TRUOC_KHI_CHAY",
-      "evaluation": "nop-bai/output/danh-gia/ket-qua-1-1.json",
-      "video": "nop-bai/output/danh-gia/1-1.mp4"
+      "checkpoint": "runs/1-1/e0-s1/checkpoints/step_004997120.pt",
+      "checkpoint_sha256": "eb8706a7245e71fab4549ee0a2c544954111f984c42fc6cbe15fad3ce76522fa",
+      "global_step": 4997120,
+      "code_commit": "cbaf1e40e26fcd459c4c6f5790c6afa1f49a889a",
+      "evaluation": "runs/1-1/e0-s1/evaluation/ket-qua.json",
+      "video": "runs/1-1/e0-s1/evaluation/video.mp4",
+      "evaluation_torch": "2.10.0+cpu",
+      "expected_flags": 20
     },
     {
-      "label": "b3-s2",
+      "label": "4-1-tv2-s2",
       "level": "4-1",
       "run_dir": "runs/qua-dem/4-1-s2",
       "checkpoint": "runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt",
-      "code_commit": "fd68e34",
-      "evaluation": "nop-bai/ket-qua/sua-va-cham/4-1-s2/ket-qua-4-1.json",
-      "video": "nop-bai/output/danh-gia/4-1.mp4"
+      "checkpoint_sha256": "783638fdb4f20a100edec94d2911c8daa3ae6e9b871b67f7a774df6ff14f974c",
+      "global_step": 4997120,
+      "code_commit": "f8c489d59d1728a94ef28853fec85b0e6bf4e7a3",
+      "evaluation": "runs/qua-dem/4-1-s2/evaluation/ket-qua.json",
+      "video": "runs/qua-dem/4-1-s2/evaluation/video.mp4",
+      "evaluation_torch": "2.10.0+cpu",
+      "expected_flags": 20
     },
     {
-      "label": "7-1-cong-diem",
+      "label": "7-1-tv4-s1",
       "level": "7-1",
       "run_dir": "runs/7-1/tv4-7-1-10m-s1",
       "checkpoint": "runs/7-1/tv4-7-1-10m-s1/checkpoints/step_009998336.pt",
-      "code_commit": "83ab4f7",
-      "evaluation": "nop-bai/ket-qua/7-1/ket-qua-7-1.json",
-      "video": "runs/7-1/tv4-7-1-10m-s1/evaluation/step_009998336.mp4"
+      "checkpoint_sha256": "8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18",
+      "global_step": 9998336,
+      "code_commit": "83ab4f7be597102926ebfe12179c5252809a68c3",
+      "evaluation": "runs/7-1/tv4-7-1-10m-s1/evaluation/ket-qua.json",
+      "video": "runs/7-1/tv4-7-1-10m-s1/evaluation/video.mp4",
+      "evaluation_torch": "2.10.0+cpu",
+      "expected_flags": 19,
+      "multi_seed": "nop-bai/ppo/diem-7-1.csv",
+      "episodes_table": "nop-bai/ppo/luot-7-1.csv"
     }
   ],
-  "support_runs": [
-    {
-      "label": "7-1-1m",
-      "level": "7-1",
-      "run_dir": "runs/7-1/tv4-7-1-e0-s1",
-      "checkpoint": "runs/7-1/tv4-7-1-e0-s1/checkpoints/step_000999424.pt",
-      "code_commit": "83ab4f7"
-    },
-    {
-      "label": "7-1-5m",
-      "level": "7-1",
-      "run_dir": "runs/7-1/tv4-7-1-5m-s1",
-      "checkpoint": "runs/7-1/tv4-7-1-5m-s1/checkpoints/step_004997120.pt",
-      "code_commit": "83ab4f7"
-    },
-    {
-      "label": "7-1-7m",
-      "level": "7-1",
-      "run_dir": "runs/7-1/tv4-7-1-7m-s1",
-      "checkpoint": "runs/7-1/tv4-7-1-7m-s1/checkpoints/step_006995968.pt",
-      "code_commit": "83ab4f7"
-    }
-  ]
+  "support_runs": []
 }

@@ -1,127 +1,89 @@
-# Tái tạo kết quả
+# Tái tạo ba checkpoint PPO của nhóm 4
 
+## Bộ trọng số dùng để chấm
 
-Mở `tai-tao.md` trong [gói nộp nhóm 4](output/nhom-4.zip) để dùng đúng mã nguồn đã chốt, các cấu hình theo từng chặng và hướng dẫn cài phiên bản thư viện tương ứng.
+| Màn | Lần chạy | Bước | Seed 2026 | SHA-256 |
+|---|---|---:|---:|---|
+| 1-1 | `e0-s1` | 4.997.120 | 20/20 | `eb8706a7245e71fab4549ee0a2c544954111f984c42fc6cbe15fad3ce76522fa` |
+| 4-1 | `4-1-tv2-s2` | 4.997.120 | 20/20 | `783638fdb4f20a100edec94d2911c8daa3ae6e9b871b67f7a774df6ff14f974c` |
+| 7-1 | `7-1-tv4-s1` | 9.998.336 | 19/20 | `8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18` |
 
-## E0 trên màn 1-1
+Hai màn đầu trùng tên tệp nhưng khác trọng số. Giữ nguyên thư mục riêng cho từng màn. Trong repo, `nop-bai/manifest.json` khai báo đường dẫn đầu vào. Trong ZIP, `manifest.json` ở gốc liệt kê đường dẫn thực tế và SHA-256. Các đường dẫn `resume`, `init_from` và `checkpoint` trong cấu hình cùng JSON gốc phản ánh vị trí lúc huấn luyện và chấm. Không cần các thư mục cũ để chấm lại.
 
-Cấu hình E0 bắt đầu từ trọng số ngẫu nhiên ở seed 1 và chạy đến 4.997.120 bước. Dùng môi trường PyTorch `2.6.0+cu124` khi tái hiện lần chạy GPU.
+## Cài đặt để chấm
+
+Giải nén toàn bộ ZIP. Từ thư mục có `manifest.json`, dùng Python 3.12 trong môi trường ảo mới. Có thể kiểm tra mã băm trước khi cài thư viện.
 
 ```bash
-python -m mario_ppo.train --config configs/1-1-e0.yaml resume=null init_from=null run_dir=runs/1-1/e0-tai-tao
+python nop-bai/ppo/kiem_tra.py
+python -m venv .venv
 ```
 
-Checkpoint E0 của bản nộp có trong ZIP và tại [Release E0](https://github.com/omanthuswine/Mario_RL/releases/tag/E0). Để chạy các lệnh chuyển giao bên dưới từ repo, đặt tệp tại `runs/1-1/e0-s1/checkpoints/step_004997120.pt`.
-
-## E2 trên màn 1-1
-
-E1 và E2 dùng Python 3.12, PyTorch 2.6.0+cu124 và NumPy 1.26.4. Trên Windows, cài wheel NES của nhóm trước các thư viện còn lại.
+Trên Windows PowerShell chạy `.\.venv\Scripts\Activate.ps1`. Trên Linux chạy `source .venv/bin/activate` và chuẩn bị trình biên dịch C++ để dựng nes-py. Chỉ trên Windows x64, cài wheel của nhóm trước.
 
 ```powershell
-py -3.12 -m venv .venv
-# Nếu chưa có sẵn tệp .whl trong tools/wheels/: .venv\Scripts\python.exe tools/build_nes_py_windows.py
-.venv\Scripts\python.exe -m pip install tools/wheels/nes_py-8.2.1-py3-none-win_amd64.whl
-.venv\Scripts\python.exe -m pip install -r configs/requirements-e2.txt
-.venv\Scripts\python.exe -m pytest -q
+python -m pip install tools/wheels/nes_py-8.2.1-py3-none-win_amd64.whl
 ```
 
-Huấn luyện từ đầu với seed 1, ngân sách 1.998.848 bước:
-
-```powershell
-.venv\Scripts\python.exe -m mario_ppo.train --config configs/1-1-tv4-e2.yaml
-```
-
-Lần chạy ghi cấu hình, log, checkpoint và video vào `runs/1-1/tv4-e2-s1/`. Hệ số entropy giữ ở 0.01; lịch lr dùng `schedule_steps=4997120` để khớp E0 trong đoạn so sánh.
-
-Đánh giá checkpoint cuối:
-
-```powershell
-$env:OMP_NUM_THREADS='2'
-$env:MKL_NUM_THREADS='2'
-.venv\Scripts\python.exe -m mario_ppo.evaluate --ckpt runs/1-1/tv4-e2-s1/checkpoints/step_001998848.pt --level 1-1 --episodes 20 --seed 2026 --out ket-qua-1-1.json --video 1-1.mp4
-```
-
-Kết quả đã đo: 19/20 lượt chạm cờ. JSON gốc nằm trong `nop-bai/ket-qua/1-1-e2/`.
-
-## E1 trên màn 1-1
-
-E1 đổi gamma từ 0.9 thành 0.99, giữ lịch lr và entropy của E0 trên đoạn 1.998.848 bước:
-
-```powershell
-.venv\Scripts\python.exe -m mario_ppo.train --config configs/1-1-tv4-e1.yaml
-.venv\Scripts\python.exe -m mario_ppo.evaluate --ckpt runs/1-1/tv4-e1-s1/checkpoints/step_001998848.pt --level 1-1 --episodes 20 --seed 2026 --out ket-qua-e1.json --video e1.mp4
-```
-
-Checkpoint cuối E1 đạt 19/20 lượt với seed 2026. Đánh giá nhiều seed cho một checkpoint dùng script của TV3:
-
-```powershell
-.venv\Scripts\python.exe scripts/eval_seeds.py --ckpt runs/1-1/tv4-e1-s1/checkpoints/step_001998848.pt --level 1-1 --seeds 1 7 42 --episodes 20 --out eval-seeds-e1.json
-```
-
-E1 cuối đạt 16/20, 17/20, 20/20 ở các seed 1, 7, 42; E2 cuối đạt 19/20, 18/20, 20/20. JSON đầy đủ được giữ trong thư mục kết quả tương ứng. Đây là các seed đánh giá, cả hai thí nghiệm mới có một seed huấn luyện.
-
-Mỗi thư mục chạy giữ cấu hình đã dùng. Khi chạy lại để đối chiếu, đặt `run_dir` khác để giữ nguyên log và checkpoint ban đầu.
-
-## B3 nộp màn thưởng 4-1
-
-B3 là checkpoint 4-1 được nộp, thay cho B2. B3 dùng cấu hình của B2, khởi tạo từ E0, seed 2, ngân sách 4.997.120 bước, và huấn luyện trên trò chơi đã sửa lỗi bỏ sót va chạm (`env.fix_collision: true`, xem `mario_ppo/rom_fix.py`). Tùy chọn này chỉ có hiệu lực khi `eval_mode=False`; đánh giá luôn chạy trò chơi gốc. Mã huấn luyện ở commit `fd68e34` (giống `f8c489d` của nhánh TV2, chỉ khác chuỗi mô tả trong `ppo.py`), chạy trên RTX 5090. Đặt checkpoint E0 theo hướng dẫn trên rồi chạy từ gốc repo:
+Cài tiếp trên cả hai hệ điều hành. Bộ kiểm thử đóng gói cần Git.
 
 ```bash
-python -m mario_ppo.train --config configs/4-1-sua-va-cham.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt run_dir=runs/qua-dem/4-1-s2 seed=2 algo.total_steps=4997120
+python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install numpy==1.26.4 gymnasium==1.4.0 opencv-python-headless==4.11.0.86 imageio==2.38.2 imageio-ffmpeg==0.8.2 -e .
+python -m pytest -q
+python nop-bai/ppo/kiem_tra.py --cham --out cham-lai
 ```
 
-Lệnh trên là bước 4-1 của `scripts/train_qua_dem.py`. Checkpoint nộp là `runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt`, SHA-256 `783638fdb4f20a100edec94d2911c8daa3ae6e9b871b67f7a774df6ff14f974c`, tải tại [Release tv4-sua-va-cham-v1](https://github.com/omanthuswine/Mario_RL/releases/tag/tv4-sua-va-cham-v1). Đánh giá theo Mục 4:
+Lệnh cuối đặt hai luồng CPU cho OpenMP và MKL. Nó chạy ba lần `mario_ppo.evaluate` từ gốc ZIP và đối chiếu mọi trường JSON sau khi chuẩn hóa đường dẫn checkpoint. Mỗi lần chạy cần tên thư mục đầu ra mới. Có thể chấm từng màn riêng như sau.
 
 ```bash
-python -m mario_ppo.evaluate --ckpt runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt --level 4-1 --episodes 20 --seed 2026 --out ket-qua-4-1.json --video 4-1.mp4
+python -m mario_ppo.evaluate --ckpt cac-lan-chay/e0-s1/checkpoints/step_004997120.pt --level 1-1 --episodes 20 --seed 2026 --max-steps 3000 --out ket-qua-1-1.json --video 1-1.mp4
+python -m mario_ppo.evaluate --ckpt cac-lan-chay/4-1-tv2-s2/checkpoints/step_004997120.pt --level 4-1 --episodes 20 --seed 2026 --max-steps 3000 --out ket-qua-4-1.json --video 4-1.mp4
+python -m mario_ppo.evaluate --ckpt cac-lan-chay/7-1-tv4-s1/checkpoints/step_009998336.pt --level 7-1 --episodes 20 --seed 2026 --max-steps 3000 --out ket-qua-7-1.json --video 7-1.mp4
 ```
 
-Kết quả báo cáo là 20/20 ở seed 2026 và 80/80 trên bốn seed 2026, 1, 7, 42, cả trên trò chơi gốc lẫn trò chơi đã sửa (`scripts/eval_seeds.py --fixed-game`). Cấu hình thực chạy và JSON đánh giá nằm ở `nop-bai/ket-qua/sua-va-cham/4-1-s2/`.
+Kết quả tính theo `flag_get` trên game gốc. Mỗi lượt bắt đầu với 0–30 NOOP theo seed. Mạng nhận bốn ảnh xám 84 × 84. Mỗi hành động lấy mẫu từ chính sách và lặp tối đa bốn khung NES. Ngưỡng vượt màn là 16/20. Các tệp MP4 minh họa một lượt mỗi màn theo cách chọn của script.
 
-## B2 trên màn 4-1 (không nộp, đã thay bằng B3)
+Gói dùng Windows, Python 3.12 và PyTorch 2.10.0+cpu với hai luồng. Kết quả của 7-1 khớp lần chấm gốc ở cả 20 lượt. Lượt thứ ba dừng ở x = 2170 sau 201 bước. Khi đổi phiên bản thư viện, chuỗi hành động lấy mẫu có thể thay đổi.
 
-B2 huấn luyện bằng mã ở commit `ae563d4` với Python 3.12.3, PyTorch 2.10.0+cu128 và NumPy 1.26.4 trên RTX 5090. Môi trường dùng `gymnasium==1.4.0`, `mo-gymnasium==1.3.2` và `nes-py==8.2.1`. Đặt checkpoint E0 theo hướng dẫn trên rồi chạy từ gốc repo.
+## Đánh giá bổ sung cho 7-1
 
 ```bash
-python -m mario_ppo.train --config configs/4-1-tv4-b2.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
+python scripts/eval_seeds.py --ckpt cac-lan-chay/7-1-tv4-s1/checkpoints/step_009998336.pt --level 7-1 --episodes 20 --seeds 2026 1 7 11 23 42 57 101 314 509 887 1601 3089 4219 6571 9109 --max-steps 3000 --torch-threads 1 --out danh-gia-16-seed.json
 ```
 
-Checkpoint nộp là `runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt`, SHA-256 `b874eda6f675ea6abe7af3745d29a084d90457088623c8ccfe6c3f6c75e128aa`. Gói bàn giao B2 có thể giải nén vào `runs/4-1/tv4-b2-s2/` để dùng với `manifest.example.json`. Đánh giá theo Mục 4:
+Tổng cộng 279/320 lượt chạm cờ (87,1875%). Có 14/16 seed đạt ít nhất 16/20. Seed 509 và 1601 cùng đạt 15/20. Xem `nop-bai/ppo/diem-7-1.csv` và `nop-bai/ppo/luot-7-1.csv` để đối chiếu điểm, số NOOP, số bước và vị trí từng lượt. Bài chấm Mục 4 dùng riêng seed 2026.
+
+## Huấn luyện lại
+
+Dùng môi trường GPU riêng có PyTorch hỗ trợ CUDA, cùng các thư viện trên. E0 dùng PyTorch 2.6.0+cu124 trên RTX 4050. 4-1 và 7-1 dùng PyTorch 2.10.0+cu128 trên RTX 5090. Mã gốc tương ứng với các commit `cbaf1e4` cho E0, `f8c489d` cho TV2 và `83ab4f7` cho 7-1 TV4. Mã trong `mario_ppo/` ở gốc dùng chung cho lệnh tái tạo, hỗ trợ cả hai chế độ học. Tệp `evaluate.py` giữ nguyên.
+
+Trong ZIP, các lệnh sau chạy từ gốc. Từ repo, thay đường dẫn E0 bằng `runs/1-1/e0-s1/checkpoints/step_004997120.pt`. Thêm `--check-only` để kiểm tra lịch và cấu hình trước khi huấn luyện. Bỏ tùy chọn đó để chạy thật. Chọn thư mục mới cho mỗi lần chạy.
 
 ```bash
-python -m mario_ppo.evaluate --ckpt runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt --level 4-1 --episodes 20 --seed 2026 --out ket-qua-4-1.json --video 4-1.mp4
+python nop-bai/ppo/tai_luyen.py --level 1-1 --out hoc-1-1
+python nop-bai/ppo/tai_luyen.py --level 4-1 --e0 cac-lan-chay/e0-s1/checkpoints/step_004997120.pt --out hoc-4-1
+python nop-bai/ppo/tai_luyen.py --level 7-1 --e0 cac-lan-chay/e0-s1/checkpoints/step_004997120.pt --out hoc-7-1
 ```
 
-Số liệu báo cáo là 19/20 ở seed 2026 và 20/20 ở từng seed 1, 7, 42. Cấu hình thực chạy, hai CSV và JSON đánh giá nằm ở `nop-bai/ket-qua/4-1-b2/`.
+* **1-1** học từ đầu với seed 1, cấu hình `configs/1-1-e0.yaml`. Bản gốc nối tiếp một số lần, lần cuối từ bước 4.001.792. Lệnh trên bắt đầu từ trọng số ngẫu nhiên và giữ lịch 4.997.120 bước. Khi muốn dùng E0 mới tự học cho hai màn sau, chỉ định `--e0 hoc-1-1/e0/checkpoints/step_004997120.pt`.
+* **4-1** khởi tạo từ E0, seed 2 và học 4.997.120 bước với `configs/4-1-sua-va-cham.yaml`. Nhóm bật sửa va chạm trong phần huấn luyện. Khi chấm, script luôn chạy game gốc. Màn thưởng này nằm trong hạn mức 10 triệu bước ở Mục 3.3.
+* **7-1** dùng PPO trên game gốc với seed 1, khởi tạo từ E0. Checkpoint nộp là TV4 tại **9.998.336 bước**, dưới 10 triệu. Bản TV2 có cùng tên tệp nhưng học từ 4-1 và có mã SHA-256 khác. Chỉ dùng bản có mã băm trong bảng đầu tài liệu.
 
-## 7-1 nộp phần cộng điểm
+### Bốn chặng TV4 cho 7-1
 
-7-1 huấn luyện bằng mã ở commit `83ab4f7`, cùng phiên bản Python, PyTorch và giả lập như B2. Chặng đầu dùng checkpoint E0. Ba chặng sau dùng `resume` để nạp checkpoint cùng màn, giữ trạng thái Adam và bộ đếm bước. Chạy từ gốc repo.
+Trình chạy dùng `configs/7-1-bonus.yaml`, sau đó nạp lại cấu hình của chặng trước cùng trọng số, bộ đếm và trạng thái Adam. Các mốc là số bước tích lũy riêng của 7-1. Chặng đầu giữ lịch giảm tốc độ học đến 4.997.120 bước. Ba chặng sau đặt lịch đến mốc kết thúc của từng chặng.
 
-```bash
-python -m mario_ppo.train --config configs/7-1-bonus.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt run_dir=runs/7-1/tv4-7-1-e0-s1 device=cuda algo.total_steps=999424
-python -m mario_ppo.train --config runs/7-1/tv4-7-1-e0-s1/config.yaml resume=runs/7-1/tv4-7-1-e0-s1/checkpoints/step_000999424.pt run_dir=runs/7-1/tv4-7-1-5m-s1 algo.total_steps=4997120
-python -m mario_ppo.train --config runs/7-1/tv4-7-1-5m-s1/config.yaml resume=runs/7-1/tv4-7-1-5m-s1/checkpoints/step_004997120.pt run_dir=runs/7-1/tv4-7-1-7m-s1 algo.total_steps=6995968 algo.schedule_steps=6995968 algo.lr=0.000105 algo.ent_coef=0.00225 algo.ent_coef_end=0.0005
-python -m mario_ppo.train --config runs/7-1/tv4-7-1-7m-s1/config.yaml resume=runs/7-1/tv4-7-1-7m-s1/checkpoints/step_006995968.pt run_dir=runs/7-1/tv4-7-1-10m-s1 algo.total_steps=9998336 algo.schedule_steps=9998336 algo.gamma=0.95 algo.lr=0.00025 algo.ent_coef=0.0055 algo.ent_coef_end=0.0005
-```
+| Chặng | Mốc tích lũy | Hệ số chiết khấu | Tốc độ học cấu hình | Hệ số entropy đầu lịch |
+|---|---:|---:|---:|---:|
+| 1 | 999.424 | 0,90 | 0,00025 | 0,01 |
+| 2 | 4.997.120 | 0,90 | 0,00025 | 0,01 |
+| 3 | 6.995.968 | 0,90 | 0,000105 | 0,00225 |
+| 4 | 9.998.336 | 0,95 | 0,00025 | 0,0055 |
 
-Để nối đường cong như trong báo cáo, trước mỗi lệnh `resume`, chép `progress.csv` và `evals.csv` từ thư mục của đoạn trước sang `run_dir` mới để chương trình ghi thêm vào cuối. `manifest.example.json` ghi checkpoint nộp và ba checkpoint trung gian cần khi tái tạo từ từng mốc. Có thể giải nén các gói 7-1 lần lượt vào các thư mục `tv4-7-1-e0-s1`, `tv4-7-1-5m-s1`, `tv4-7-1-7m-s1` và `tv4-7-1-10m-s1` trong `runs/7-1/`.
+PPO dùng GAE với λ = 0,95, ngưỡng cắt 0,2 và 4 vòng cập nhật trên 8 lô nhỏ. 16 môi trường × 256 bước × 2.441 đợt cho đúng 9.998.336 bước tác tử. Cấu hình đặt thưởng cờ 5 và cắt lượt sau 150 bước không tiến khi học. Khi chấm, script gốc bỏ các điều chỉnh này. Tệp kết quả tái huấn luyện nằm tại `hoc-7-1/base-9998336/checkpoints/step_009998336.pt`. Huấn luyện lại có thể cho trọng số khác do tính ngẫu nhiên.
 
-SHA-256 của `step_009998336.pt` là `8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18`. Lệnh đánh giá theo Mục 4:
+### Đọc số liệu
 
-```bash
-python -m mario_ppo.evaluate --ckpt runs/7-1/tv4-7-1-10m-s1/checkpoints/step_009998336.pt --level 7-1 --episodes 20 --seed 2026 --out ket-qua-7-1.json --video 7-1.mp4
-```
-
-Kết quả báo cáo là 19/20 ở seed 2026. JSON gốc, kết quả từng seed bổ sung và hai CSV nằm trong `nop-bai/ket-qua/7-1/`.
-
-## Vẽ lại hình từ dữ liệu đã có
-
-Các thư mục `nop-bai/ket-qua/` giữ cấu hình thực tế, `progress.csv`, `evals.csv` và JSON đánh giá. CSV E0 lấy nguyên từ Release E0; cấu hình E0 trích từ checkpoint của bản phát hành đó. Hình so sánh chỉ dùng đoạn đầu đến 1.998.848 bước.
-
-```powershell
-.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e1 nop-bai/ket-qua/1-1-e2 --labels E0 E1 E2 --max-steps 1998848 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --title 'E0, E1 and E2 | 1-1, seed 1' --out bao-cao/hinh/tv4-e0-e1-e2.png
-.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/4-1-b2 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-b2-4-1.png
-.venv\Scripts\python.exe scripts/plot_xpos.py nop-bai/ket-qua/4-1-b2/ket-qua-4-1.json --bins 15 --out bao-cao/hinh/tv4-b2-xpos.png
-.venv\Scripts\python.exe scripts/plot_curves.py nop-bai/ket-qua/7-1 --panels return x_pos flag entropy kl clipfrac --cols 3 --smooth 5 --out bao-cao/hinh/tv4-7-1.png
-```
+* `progress.csv` chứa đủ 2.441 đợt cập nhật của 7-1 từ bước 4.096 đến 9.998.336. `evals.csv` ghi 5 lượt kiểm tra nội bộ mỗi mốc. Ở mốc cuối, 3/5 lượt nội bộ chạm cờ. Kết quả dùng tính điểm là 19/20 lượt trong `danh-gia/ket-qua.json` theo giao thức Mục 4.
+* Gói ZIP chứa một checkpoint cho mỗi màn. Để tái tạo đối chứng 1-1 trong báo cáo, dùng `configs/1-1-tv4-e1.yaml` và `configs/1-1-tv4-e2.yaml` với tùy chọn `--config` của `python -m mario_ppo.train`. So sánh với E0 tại mốc 1.998.848 bước.
