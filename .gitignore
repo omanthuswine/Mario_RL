@@ -19,3 +19,15 @@ venv/
 .ipynb_checkpoints/
 Thumbs.db
 .DS_Store
+
+# Tệp trung gian khi biên dịch LaTeX
+bao-cao/*.aux
+bao-cao/*.log
+bao-cao/*.out
+bao-cao/*.fls
+bao-cao/*.fdb_latexmk
+bao-cao/*.synctex.gz
+bao-cao/*.xdv
+
+# Video quay bằng đồ họa gốc để xem và trình bày (không nộp)
+video-dep/

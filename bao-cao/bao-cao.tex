@@ -1,0 +1,335 @@
+% !TEX program = xelatex
+% Biên dịch bằng XeLaTeX (MiKTeX, TeX Live hoặc Overleaf với trình biên dịch XeLaTeX).
+\documentclass[11pt,a4paper]{article}
+
+%----------------------------------------------------------------------
+% Phông chữ, bố cục
+\usepackage[vietnamese]{babel}
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular.otf}[Scale=0.95]
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.3cm,right=2.3cm,headsep=0.6cm]{geometry}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,booktabs,tabularx,array,amsmath,amssymb}
+\usepackage{enumitem,titlesec,fancyhdr,lastpage}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage[section]{placeins}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{muted}{HTML}{5B6B7F}
+\definecolor{rowhead}{HTML}{E9EEF5}
+\definecolor{codecol}{HTML}{2B4C6F}
+
+\graphicspath{{hinh/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\emergencystretch}{3em}
+\linespread{1.06}
+\setlist{nosep,leftmargin=1.3em,topsep=2pt}
+\renewcommand{\arraystretch}{1.18}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+\DeclareCaptionFont{navy}{\color{navy}}
+\captionsetup{font={small},labelfont={sf,bf,navy},labelsep=period,skip=5pt}
+\captionsetup[table]{position=top}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{muted!40}\hrule height\headrulewidth}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}Nhóm 4 · Huấn luyện Super Mario Bros.\ bằng PPO}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}\thepage\,/\,\pageref{LastPage}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage\,/\,\pageref{LastPage}}}
+
+\newcommand{\code}[1]{\textcolor{codecol}{\texttt{\detokenize{#1}}}}
+\newcommand{\CHO}[1][]{\textcolor{red}{\textbf{[CHỜ#1]}}}
+\newcommand{\head}[1]{\textsf{\textbf{\small #1}}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\begin{document}
+\thispagestyle{plain}
+
+%======================================================================
+% Trang đầu
+\begin{center}
+{\color{navy}\rule{\linewidth}{1.2pt}}\\[8pt]
+{\sffamily\bfseries\color{navy}\LARGE Huấn luyện tác tử chơi Super Mario Bros.\\[3pt] bằng Proximal Policy Optimization\par}
+\vspace{6pt}
+{\sffamily\color{muted} Báo cáo đồ án cuối kỳ \quad·\quad Học phần Học tăng cường \quad·\quad Học kỳ 1, năm học 2026--2027\par}
+\vspace{4pt}
+{\color{navy}\rule{\linewidth}{0.4pt}}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\rowcolor{rowhead}\head{Họ và tên} & \head{MSSV} & \head{Mã} \\
+Quốc Anh \CHO & \CHO & TV1 \\
+Công Kiên \CHO & \CHO & TV2 \\
+Hải Đăng \CHO & \CHO & TV3 \\
+Trường \CHO & \CHO & TV4 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tcolorbox}[enhanced,colback=navy!4,colframe=navy!4,boxrule=0pt,arc=0pt,
+  borderline west={2.5pt}{0pt}{navy},left=10pt,right=10pt,top=6pt,bottom=6pt]
+{\sffamily\bfseries\color{navy} Tóm tắt.}\enspace
+Nhóm cài đặt PPO với GAE và chuỗi tiền xử lý ảnh cho môi trường \code{mo-supermario-v0}, rồi huấn luyện tác tử trên màn bắt buộc 1-1, màn thưởng 4-1 và màn ngoài danh sách 7-1. Theo giao thức đánh giá của đề (20 lượt, seed 2026), các checkpoint nộp đạt tỉ lệ chạm cờ 1,00 trên 1-1, 1,00 trên 4-1 và 0,95 trên 7-1. Thí nghiệm so sánh trên hai seed huấn luyện cho thấy $\gamma=0{,}9$ tốt hơn $\gamma=0{,}99$ trong ngân sách 2 triệu bước. Phân tích thất bại chỉ ra rằng trò chơi gốc chỉ kiểm tra va chạm giữa Mario và kẻ địch ở khung hình chẵn và chính sách đã khai thác đặc điểm này; nhóm huấn luyện lại 4-1 trên phiên bản đã sửa để loại bỏ sự phụ thuộc đó.
+\end{tcolorbox}
+
+%======================================================================
+\section{Cài đặt}
+
+\subsection{Các thành phần}
+
+Bảng~\ref{tab:comp} tóm tắt các thành phần nhóm tự cài đặt. Mọi mẹo huấn luyện nằm trong nhánh \code{if not eval_mode:} của \code{make_env}; \code{evaluate.py} và nhánh đánh giá giữ nguyên như mã khởi đầu.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Các thành phần đã cài đặt.}\label{tab:comp}
+\begin{tabularx}{\textwidth}{@{}p{3.4cm}L@{}}
+\rowcolor{rowhead}\head{Thành phần} & \head{Cài đặt và lựa chọn} \\
+Tiền xử lý \newline {\footnotesize\color{muted} wrappers.py} &
+Lặp mỗi hành động 4 khung hình và lấy cực đại theo điểm ảnh của hai khung cuối để khử nhấp nháy sprite; ảnh xám $84\times84$ thu nhỏ bằng nội suy diện tích; phần thưởng vô hướng $w^\top r$ với $w=[1,1,2,0,0]$ cho [tiến, thời gian, chết, xu, hạ địch]. \\
+Mẹo huấn luyện \newline {\footnotesize\color{muted} env.py} &
+Thưởng thêm một lần khi chạm cờ; cắt lượt sau 150 bước không tiến nhưng vẫn bootstrap giá trị trạng thái cuối \cite{pardo}; tùy chọn huấn luyện trên trò chơi đã sửa lỗi bỏ sót va chạm (Mục~\ref{sec:41}). \\
+Mạng Actor--Critic \newline {\footnotesize\color{muted} model.py} &
+Nature-CNN \cite{dqn} (ba tầng chập, tầng ẩn 512) dùng chung cho đầu chính sách và đầu giá trị; khởi tạo trực giao với hệ số $\sqrt2$, $0{,}01$ và $1$. \\
+GAE và PPO \newline {\footnotesize\color{muted} ppo.py} &
+GAE \cite{gae} ngắt truy hồi ở cả kết thúc thật lẫn cắt ngắn; mục tiêu cắt của PPO \cite{ppo}; chuẩn hóa lợi thế theo minibatch; cắt chuẩn gradient ở 0,5; dừng sớm theo KL (tùy chọn). \\
+Vòng huấn luyện \newline {\footnotesize\color{muted} train.py} &
+Lịch giảm tuyến tính hệ số entropy; lịch chung cho các lần chạy ngắn (\code{schedule_steps}); học chuyển giao chỉ nạp trọng số và đếm lại bước từ 0 (\code{init_from}), để ngân sách mỗi màn được tính riêng. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Với $\rho_t=\pi_\theta(a_t\mid s_t)/\pi_{\theta_{\text{old}}}(a_t\mid s_t)$, lợi thế và hàm mất mát được tính như sau:
+\begin{gather*}
+\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad \hat A_t = \delta_t + \gamma\lambda \hat A_{t+1},\\
+\mathcal L(\theta) = -\,\mathbb E_t\!\left[\min\!\big(\rho_t \hat A_t,\ \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\hat A_t\big)\right] + c_v\,\mathbb E_t\!\left[(V_\theta(s_t)-\hat R_t)^2\right] - c_e\,\mathbb E_t\!\left[\mathcal H(\pi_\theta(\cdot\mid s_t))\right],
+\end{gather*}
+trong đó $V(s_{t+1})=0$ khi lượt kết thúc thật, bằng giá trị của quan sát cuối khi lượt bị cắt ngắn, và $\hat R_t=\hat A_t+V(s_t)$.
+
+\subsection{Lỗi đã gặp}
+\begin{itemize}
+\item Môi trường song song chế độ \code{forkserver} không chạy trên Windows; nhóm dùng \code{spawn} trên Windows.
+\item Trình giả lập \code{nes-py} không có bản dựng sẵn cho Windows và không đọc được đường dẫn có dấu; nhóm tự dựng gói cài đặt và dùng đường dẫn không dấu.
+\item Chạy tiếp (\code{resume}) không khôi phục thống kê chuẩn hóa phần thưởng, nên mất mát giá trị tăng vọt sau mỗi lần nối (Mục~\ref{sec:curves}); các lần chạy về sau chạy liền một mạch.
+\end{itemize}
+
+\subsection{Kết quả kiểm thử}
+Bảng~\ref{tab:pytest} tóm tắt kết quả \code{pytest} trên Python 3.11.9 và PyTorch 2.6.0. \CHO[: chạy lại sau khi gộp nhánh]
+
+\begin{table}[!htb]
+\centering\small
+\caption{Kết quả kiểm thử.}\label{tab:pytest}
+\begin{tabularx}{\textwidth}{@{}p{5.2cm}Lr@{}}
+\rowcolor{rowhead}\head{Bộ kiểm tra} & \head{Nội dung} & \head{Kết quả} \\
+\code{test_wrappers}, \code{test_wrappers_tricks} & Wrapper bắt buộc, wrapper mẹo, chế độ đánh giá & Qua \\
+\code{test_model}, \code{test_model_arch} & Mạng Nature-CNN và IMPALA-CNN & Qua \\
+\code{test_gae}, \code{test_gae_boundaries} & GAE tính tay, $\lambda\in\{0,1\}$, ranh giới lượt & Qua \\
+\code{test_ppo}, \code{test_ppo_update} & Các hàm mất mát, dừng sớm theo KL & Qua \\
+\code{test_pipeline} & Huấn luyện và đánh giá đầu-cuối trên trình giả lập & Qua \\
+Các bộ bổ sung của nhóm & Đánh giá đa seed, bản vá va chạm, cấu hình và gói nộp & Qua \\
+\midrule
+\textbf{Tổng} & & \textbf{137/137} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\section{Thiết lập huấn luyện}
+
+Bảng~\ref{tab:hp} và Bảng~\ref{tab:cfg} cho cấu hình của ba checkpoint nộp; mọi lần học chuyển giao đều nằm trong trần 10 triệu bước của mỗi màn. E0 được nối tiếp ở 3,5M và 4,0M bước; lần chạy 7-1 được nối tiếp ở 1,0M, 5,0M và 7,0M bước, hai đoạn cuối đặt lại tốc độ học đầu về $3\cdot10^{-5}$ và $7{,}5\cdot10^{-5}$; B3 chạy liền một mạch.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Siêu tham số dùng chung cho mọi lần chạy.}\label{tab:hp}
+\begin{tabularx}{\textwidth}{@{}LrLr@{}}
+\rowcolor{rowhead}\head{Tham số} & \head{Giá trị} & \head{Tham số} & \head{Giá trị} \\
+Tập hành động & \code{simple} (7) & Hệ số chiết khấu $\gamma$ & 0,9 \\
+Số môi trường song song & 16 & GAE $\lambda$ & 0,95 \\
+Bước mỗi môi trường mỗi lần thu & 256 & Ngưỡng cắt $\epsilon$ & 0,2 \\
+Mẫu mỗi lần cập nhật & 4.096 & Tốc độ học & $2{,}5\cdot10^{-4}\to0$ \\
+Số epoch & 4 & Hệ số entropy $c_e$ & $0{,}01\to5\cdot10^{-4}$ \\
+Số minibatch & 8 & Hệ số giá trị $c_v$ & 0,25 \\
+NOOP ngẫu nhiên đầu lượt & 0--30 & Cắt chuẩn gradient & 0,5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Checkpoint nộp. Máy A: Ryzen 7 7435HS + RTX 4050; máy C: RTX 5090.}\label{tab:cfg}
+\begin{tabularx}{\textwidth}{@{}llLrrrc@{}}
+\rowcolor{rowhead}\head{Màn} & \head{Lần chạy} & \head{Phần riêng} & \head{Số bước} & \head{Thời gian} & \head{Bước/giây} & \head{Máy} \\
+1-1 & E0 & Seed 1, từ đầu & 4.997.120 & 3 giờ 30 phút & 399 & A \\
+4-1 & B3 & Seed 2, khởi tạo từ E0, trò chơi đã sửa & 4.997.120 & \CHO & \CHO & C \\
+7-1 & 7-1 & Seed 1, khởi tạo từ E0, $\gamma=0{,}95$ ở đoạn cuối & 9.998.336 & 2 giờ 3 phút & 1.350 & C \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+%======================================================================
+\section{Đường cong học}\label{sec:curves}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{e0-1-1.png}
+\caption{E0 trên màn 1-1. Trục hoành là số bước tác tử (triệu).}\label{fig:e0}
+\end{figure}
+
+\textbf{Màn 1-1 (Hình~\ref{fig:e0}).} Lợi tức trung bình 100 lượt gần nhất tăng từ 13,3 lên 105,1 sau 2M bước rồi ổn định quanh 106. Tỉ lệ chạm cờ khi huấn luyện đạt 0,95 sau 2M bước; đánh giá định kỳ 5 lượt đạt 5/5 ở mọi checkpoint từ 1,0M bước. Entropy giảm đều từ 1,94 xuống 0,34, không sụp sớm. KL xấp xỉ trung bình 0,0058 (lớn nhất 0,036) và tỉ lệ cắt giảm dần về 0 cùng tốc độ học, cho thấy các bước cập nhật ổn định. Mất mát giá trị tăng vọt ngay sau hai lần nối tiếp, trùng thời điểm thống kê chuẩn hóa phần thưởng bị đặt lại.
+
+\textbf{Màn 4-1 (Hình~\ref{fig:b3}).} \CHO[: nhận xét đường cong B3]
+
+\textbf{Màn 7-1 (Hình~\ref{fig:71}).} Lợi tức tăng từ 14,6 lên 94,4, vị trí cuối trung bình từ 543 lên 2.789 và tỉ lệ chạm cờ khi huấn luyện từ 0 lên 0,91. Màn này học chậm hơn 1-1 rõ rệt: tỉ lệ chạm cờ khi huấn luyện lần đầu đạt 0,8 ở khoảng 4,3M bước, dao động quanh 0,75 trong đoạn 5M--8M bước và đạt trung bình 0,83 ở 1M bước cuối. KL xấp xỉ và tỉ lệ cắt tăng nhẹ mỗi lần đặt lại lịch tốc độ học.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{tv4-b2-4-1.png}
+\caption{B3 trên màn 4-1. \CHO[: thay bằng đường cong của B3]}\label{fig:b3}
+\vspace{6pt}
+\includegraphics[width=0.7\textwidth]{tv4-7-1.png}
+\caption{Lần chạy 7-1.}\label{fig:71}
+\end{figure}
+
+%======================================================================
+\section{Thí nghiệm so sánh: hệ số chiết khấu $\gamma$}
+
+\textbf{Giả thuyết.} Sau khi bỏ khung, mỗi bước kéo dài khoảng $1/15$ giây, nên $\gamma=0{,}9$ ứng với chân trời hiệu dụng khoảng 10 bước (0,7 giây), đủ cho việc né chướng ngại gần. Tăng lên $\gamma=0{,}99$ (khoảng 6,7 giây) cho phép nhìn xa hơn nhưng làm tăng phương sai của mục tiêu giá trị, nên được dự đoán sẽ hội tụ chậm hơn trong ngân sách ngắn.
+
+\textbf{Thiết lập.} E0 ($\gamma=0{,}9$) và E1 ($\gamma=0{,}99$) chỉ khác nhau ở $\gamma$. Mỗi cấu hình chạy từ đầu với seed huấn luyện 1 và 2, so sánh ở mốc 1.998.848 bước với cùng lịch tốc độ học và entropy của lần chạy 5M bước. Mỗi checkpoint được đánh giá 80 lượt (20 lượt cho mỗi seed 2026, 1, 7, 42).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.78\textwidth]{e0-e1-2seed.png}
+\caption{E0 và E1 trên màn 1-1, trung bình hai seed huấn luyện; dải mờ là khoảng min--max.}\label{fig:gamma}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{E0 và E1 ở mốc 1.998.848 bước. Lợi tức tính trước khi chuẩn hóa.}\label{tab:gamma}
+\begin{tabularx}{\textwidth}{@{}Lrrrr@{}}
+\rowcolor{rowhead}\head{Chỉ số} & \head{E0, seed 1} & \head{E0, seed 2} & \head{E1, seed 1} & \head{E1, seed 2} \\
+Lợi tức trung bình 100 lượt cuối & 105,05 & 106,13 & 104,52 & 101,74 \\
+Tỉ lệ chạm cờ khi huấn luyện & 0,95 & 0,97 & 0,93 & 0,90 \\
+Entropy cuối & 0,543 & 0,613 & 0,731 & 0,888 \\
+Chạm cờ, seed 2026 & 20/20$^*$ & 19/20 & 19/20 & 15/20 \\
+Chạm cờ, bốn seed & 77/80$^*$ & 78/80 & 72/80 & 61/80 \\
+\bottomrule
+\multicolumn{5}{@{}l}{\footnotesize\color{muted} $^*$ Checkpoint 2.002.944 bước, nhiều hơn một lần thu dữ liệu.}
+\end{tabularx}
+\end{table}
+
+\textbf{Kết quả và kết luận.} Ở cả hai seed, $\gamma=0{,}9$ cho kết quả tốt hơn: tổng cộng 155/160 lượt chạm cờ (97\%) so với 133/160 (83\%). E1 học chậm hơn ở đoạn đầu và giữ entropy cao hơn, phù hợp với giả thuyết. Mất mát giá trị không so sánh được trực tiếp vì phần thưởng được chuẩn hóa theo chính $\gamma$. Độ lệch lớn giữa hai seed của E1 cho thấy cần thêm seed để định lượng chắc chắn, và thí nghiệm chưa trả lời được E1 có bắt kịp nếu chạy tới 5M bước hay không.
+
+%======================================================================
+\section{Phân tích thất bại}
+
+Hình~\ref{fig:xpos} cho vị trí $x$ cuối lượt của các lượt thất bại khi đánh giá ba checkpoint nộp. Với từng vùng thất bại, nhóm chạy lại đúng lượt đó để xem khung hình tại thời điểm Mario mất mạng.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{xpos-3-man.png}
+\caption{Vị trí $x$ cuối lượt của các lượt thất bại; 1-1 và 4-1 đánh giá trên seed 2026, 1, 7, 42 (80 lượt), 7-1 thêm bốn seed kiểm chứng (160 lượt). Đường đứt là vị trí cờ.}\label{fig:xpos}
+\end{figure}
+
+\subsection{Màn 1-1}
+
+Lượt thất bại duy nhất trong 80 lượt dừng ở $x=2.018$, đoạn nhóm Goomba đi liền nhau trên mặt đất: Mario giẫm một con Goomba, đáp xuống giữa các con còn lại và chạm con phía trước (Hình~\ref{fig:fail11}). Do số bước NOOP đầu lượt làm lệch vị trí của nhóm Goomba, cùng một nhịp nhảy có lượt qua, có lượt không. Huấn luyện tiếp từ 2M lên 5M bước giảm số lượt thất bại trên bốn seed từ 3 xuống 1.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{that-bai-1-1-e0.png}
+\caption{Lượt thất bại của E0 trên 1-1 (seed 1): sáu khung hình trong giây cuối.}\label{fig:fail11}
+\end{figure}
+
+\subsection{Màn 4-1 và lỗi bỏ sót va chạm của trò chơi}\label{sec:41}
+
+Checkpoint 4-1 đầu tiên (B2, 3M bước) đạt 79/80 lượt trên bốn seed, nhưng video đánh giá cho thấy Mario nhiều lần đi xuyên cây ăn thịt và Bullet Bill. Kiểm tra mã của trò chơi cho thấy va chạm giữa Mario và kẻ địch chỉ được xét ở khung hình chẵn, nên một lần chạm kéo dài đúng một khung hình lẻ bị bỏ qua. Nhóm sửa điểm này trên một bản sao tạm của ROM; tùy chọn chỉ được bật khi huấn luyện, nên đánh giá vẫn chạy trò chơi gốc theo đúng giao thức. Bảng~\ref{tab:vc} cho thấy B2 và checkpoint 7-1 gần như chỉ thắng nhờ đặc điểm này, còn E0 trên 1-1 thì không bị ảnh hưởng.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Số lượt chạm cờ trên 80 lượt (seed 2026, 1, 7, 42) trên trò chơi gốc và trò chơi đã sửa.}\label{tab:vc}
+\begin{tabularx}{\textwidth}{@{}lrrL@{}}
+\rowcolor{rowhead}\head{Checkpoint} & \head{Trò chơi gốc} & \head{Đã sửa} & \head{Nơi thất bại chính trên trò chơi đã sửa} \\
+E0, 1-1 & 79/80 & 79/80 & Nhóm Goomba \\
+B2, 4-1 & 79/80 & 1/80 & Cây ăn thịt, $x=1.854$ \\
+\textbf{B3, 4-1 (nộp)} & \textbf{80/80} & \textbf{80/80} & Không có \\
+7-1 (nộp) & 71/80 & 3/80 & Cây ăn thịt, $x\approx1.755$ \\
+7-1 VC & 62/80 & 66/80 & Hammer Bros, $x\approx1.378$ và $2.161$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+B3 dùng cấu hình của B2, huấn luyện trên trò chơi đã sửa với ngân sách 5M bước. B3 đạt 80/80 trên cả hai phiên bản và không có lượt thất bại nào (Hình~\ref{fig:xpos}), tức là huấn luyện trên phiên bản chặt hơn không làm giảm kết quả trên trò chơi gốc, nên nhóm nộp B3 thay cho B2.
+
+\subsection{Màn 7-1}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Chọn checkpoint trên 7-1. Bốn seed kiểm chứng không được dùng khi chọn.}\label{tab:71}
+\begin{tabularx}{\textwidth}{@{}Lrr@{}}
+\rowcolor{rowhead}\head{Phép đánh giá} & \head{6.995.968 bước} & \head{9.998.336 bước} \\
+Seed 2026 & 18/20 & \textbf{19/20} \\
+Bốn seed dùng để chọn (2026, 1, 7, 42) & 69/80 & \textbf{71/80} \\
+Bốn seed kiểm chứng (11, 23, 57, 101) & 64/80 & \textbf{73/80} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Checkpoint cuối được chọn vì tốt hơn trên cả bốn seed kiểm chứng (Bảng~\ref{tab:71}). Trong 160 lượt, 12 trên 16 lượt thất bại (Hình~\ref{fig:xpos}) dừng ở $x=2.167$--$2.197$, nơi hai Hammer Bros đứng dưới và trên một hàng gạch. Sáu lượt được dựng lại đều chết vì Hammer Bros; trong bốn lượt, đầu Mario chạm hàng gạch nên rơi sớm xuống kẻ địch (Hình~\ref{fig:fail71}). Hammer Bros di chuyển và ném búa thất thường, nên một nhịp nhảy cố định không đủ ở đoạn này.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{that-bai-7-1.png}
+\caption{Lượt thất bại trên 7-1 ở cặp Hammer Bros: sáu khung hình trong giây cuối.}\label{fig:fail71}
+\end{figure}
+
+Nhóm đã thử huấn luyện lại 7-1 trên trò chơi đã sửa, khởi tạo từ B3 (7-1 VC, 10M bước). Chính sách mới không còn chết ở cây ăn thịt nhưng chỉ đạt 14/20 ở seed 2026 trên trò chơi gốc vì vẫn thất bại ở các cặp Hammer Bros (Bảng~\ref{tab:vc}), nên nhóm giữ checkpoint ban đầu và ghi nhận hạn chế rằng checkpoint này phụ thuộc vào lỗi va chạm. Hướng tiếp theo là cho một phần lượt huấn luyện bắt đầu ngay trước đoạn Hammer Bros để tăng số mẫu ở vùng khó.
+
+%======================================================================
+\section{Phân công}
+
+\begin{table}[!htb]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}L@{}}
+\rowcolor{rowhead}\head{Thành viên} & \head{Đóng góp} \\
+Quốc Anh (TV1) & Wrapper tiền xử lý và wrapper mẹo cùng kiểm thử; xử lý lỗi đường dẫn tiếng Việt. \\
+Công Kiên (TV2) & Điều phối; mạng Actor--Critic; lịch entropy, lịch chung và học chuyển giao; chạy trên Windows; tích hợp các nhánh; huấn luyện E0 và thí nghiệm hai seed; phát hiện và sửa lỗi bỏ sót va chạm; tổng hợp báo cáo. \\
+Hải Đăng (TV3) & GAE và kiểm thử ranh giới lượt; công cụ đánh giá đa seed và phân bố vị trí; sửa lỗi cấu hình học chuyển giao. \\
+Trường (TV4) & Các hàm mất mát PPO và kiểm thử; đóng gói bài nộp; thí nghiệm E1; huấn luyện B2, B3, 7-1 và 7-1 VC; kiểm tra checkpoint trên nhiều seed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\renewcommand{\refname}{Tài liệu tham khảo}
+\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
+\bibitem{ppo} J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov. \emph{Proximal Policy Optimization Algorithms}. arXiv:1707.06347, 2017.
+\bibitem{gae} J. Schulman, P. Moritz, S. Levine, M. Jordan, P. Abbeel. \emph{High-Dimensional Continuous Control Using Generalized Advantage Estimation}. ICLR, 2016.
+\bibitem{dqn} V. Mnih và cộng sự. \emph{Human-level control through deep reinforcement learning}. Nature 518, 2015.
+\bibitem{pardo} F. Pardo, A. Tavakoli, V. Levdik, P. Kormushev. \emph{Time Limits in Reinforcement Learning}. ICML, 2018.
+\end{thebibliography}
+
+\end{document}
