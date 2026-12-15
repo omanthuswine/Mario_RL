@@ -4,7 +4,7 @@
 # Chưa có checkpoint E0: bắt buộc cung cấp init_from trên dòng lệnh trước khi chạy.
 # Kiểm tra arch, actions và tiền xử lý khớp E0; ghi số bước E0 dùng để khởi tạo.
 # TV1 chưa có nhánh mẹo huấn luyện: mọi khóa mẹo đều tắt rõ ràng.
-# Commit mã + cấu hình và ghi commit vào ghi-chu/tv3.md trước khi chạy.
+# Ghi commit mã và cấu hình cùng kết quả nếu tái chạy.
 level: "1-2"
 seed: 1
 device: auto

@@ -1,0 +1,2 @@
+4-1  game gốc 100.0%  game đã sửa 100.0%  ĐẠT  runs/qua-dem/4-1-s2/checkpoints/step_004997120.pt
+7-1  game gốc 77.5%  game đã sửa 82.5%  ĐẠT  runs/qua-dem/7-1-s1/checkpoints/step_009998336.pt

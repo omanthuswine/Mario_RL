@@ -13,7 +13,8 @@ import hashlib
 import io
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from pickle import UnpicklingError
 import re
 import subprocess
 import zipfile
@@ -21,10 +22,29 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BONUS_LEVELS = {"1-2", "1-4", "2-1", "3-1", "3-3", "4-1", "5-2", "6-1"}
+SOURCE_DIRS = {"mario_ppo", "configs", "scripts", "tests", "tools"}
+SOURCE_FILES = {"README.md", "pyproject.toml", ".gitignore", ".gitattributes",
+                "nop-bai/dong_goi.py", "nop-bai/manifest.example.json"}
+SOURCE_SUFFIXES = {".py", ".yaml", ".yml", ".toml", ".json", ".txt", ".md"}
 
 
 def _git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.PIPE)
+
+
+def _source_paths(root, commit):
+    tracked = _git(root, "ls-tree", "-r", "-z", "--name-only", commit).decode().split("\0")
+    paths = []
+    for name in filter(None, tracked):
+        path = PurePosixPath(name)
+        in_source_dir = (
+            path.parts[0] in SOURCE_DIRS
+            and path.suffix.lower() in SOURCE_SUFFIXES
+            and not any(part.startswith(".") for part in path.parts)
+        )
+        if name in SOURCE_FILES or in_source_dir:
+            paths.append(name)
+    return paths
 
 
 def _file(root, value):
@@ -66,7 +86,10 @@ def _check_run(root, run, selected):
         folder = root / folder
     files = {name: _file(root, folder / name) for name in ("config.yaml", "progress.csv", "evals.csv")}
     checkpoint = _file(root, run["checkpoint"])
-    ck = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    try:
+        ck = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    except UnpicklingError as exc:
+        raise ValueError(f"{label}: checkpoint phải được lưu dưới dạng trọng số và cấu hình dữ liệu") from exc
     config = OmegaConf.to_container(OmegaConf.load(files["config.yaml"]), resolve=True, throw_on_missing=True)
     if ck.get("config") != config:
         raise ValueError(f"{label}: cấu hình checkpoint không khớp config.yaml")
@@ -160,13 +183,17 @@ def package(root, manifest, destination, *, check_only=False):
         raise ValueError(f"Không ghi đè tệp nén đã có: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     hashes = []
+    output = destination.open("xb")
     try:
-        with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        with output, zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for name, path in sorted(entries.items()):
                 archive.write(path, name)
                 hashes.append({"path": name, "sha256": _sha256(path)})
             for commit in sorted({run["code_commit"] for run in records} | {submission_commit}):
-                source = _git(root, "archive", "--format=zip", commit)
+                paths = _source_paths(root, commit)
+                if not paths:
+                    raise ValueError(f"Commit {commit[:7]} không có tệp mã nguồn để đóng gói")
+                source = _git(root, "--literal-pathspecs", "archive", "--format=zip", commit, "--", *paths)
                 with zipfile.ZipFile(io.BytesIO(source)) as snapshot:
                     for info in snapshot.infolist():
                         if info.is_dir():

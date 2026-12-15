@@ -1,7 +1,7 @@
-level: 3-3
-seed: 1
-device: auto
-run_dir: runs/3-3/tv4-p3-s1
+level: 4-1
+seed: 2
+device: cuda
+run_dir: runs/qua-dem/4-1-s2
 resume: null
 init_from: runs/1-1/e0-s1/checkpoints/step_004997120.pt
 torch_threads: 2
@@ -26,6 +26,7 @@ env:
   max_no_progress_steps: 150
   no_progress_as_terminal: false
   sticky_prob: 0.0
+  fix_collision: true
 model:
   arch: nature
 algo:
@@ -33,7 +34,7 @@ algo:
   num_steps: 256
   num_minibatches: 8
   update_epochs: 4
-  total_steps: 999424
+  total_steps: 4997120
   schedule_steps: null
   lr: 0.00025
   anneal_lr: true

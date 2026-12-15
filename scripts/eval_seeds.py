@@ -5,8 +5,12 @@
 Mỗi seed gọi nguyên evaluate_checkpoint, trên CPU, với chính sách lấy mẫu và
 NOOP của script chấm. Kết quả nhiều seed bổ sung cho lần chấm seed 2026;
 không thay thế JSON/video chính thức do mario_ppo.evaluate xuất.
+
+Thêm --fixed-game để đo trên game đã sửa lỗi bỏ sót va chạm (mario_ppo/rom_fix.py). Đây là
+phép đo phụ; điểm của đề luôn tính trên game gốc.
 """
 import argparse
+import contextlib
 import json
 from pathlib import Path
 import sys
@@ -99,6 +103,7 @@ def main(argv=None):
     parser.add_argument("--max-steps", type=int, default=3000)
     parser.add_argument("--threshold", type=float, default=0.8)
     parser.add_argument("--torch-threads", type=int, default=2)
+    parser.add_argument("--fixed-game", action="store_true", help="đo trên game đã sửa lỗi bỏ sót va chạm")
     parser.add_argument("--out", help="JSON tổng hợp, giữ đầy đủ x_pos/steps/noop_steps từng seed")
     args = parser.parse_args(argv)
     try:
@@ -108,10 +113,16 @@ def main(argv=None):
     except ValueError as exc:
         parser.error(str(exc))
 
-    summary = evaluate_seeds(
-        args.ckpt, args.level, args.seeds, args.episodes, args.max_steps,
-        args.threshold, args.torch_threads, on_result=_print_result,
-    )
+    game = contextlib.nullcontext()
+    if args.fixed_game:
+        from mario_ppo.rom_fix import fixed_collision
+        game = fixed_collision()
+    with game:
+        summary = evaluate_seeds(
+            args.ckpt, args.level, args.seeds, args.episodes, args.max_steps,
+            args.threshold, args.torch_threads, on_result=_print_result,
+        )
+    summary["fixed_game"] = args.fixed_game
     print(f"{summary['level']}: min_flag_rate={summary['min_flag_rate']:.3f}, "
           f"mean_flag_rate={summary['mean_flag_rate']:.3f} -> "
           f"{'đạt ở mọi seed' if summary['all_solved'] else 'chưa đạt ở mọi seed'}")
