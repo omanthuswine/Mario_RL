@@ -195,7 +195,7 @@ def _ppo_materials(root, records, manifest):
             names.append(f"{folder}/hinh/{chart}")
     # Bằng chứng cho bảng so sánh trò chơi gốc và trò chơi đã sửa trong báo cáo.
     evidence = root / "nop-bai/ket-qua/sua-va-cham"
-    names.append("nop-bai/ket-qua/sua-va-cham/README.md")
+    names += ["nop-bai/ket-qua/sua-va-cham/README.md", "nop-bai/ket-qua/sua-va-cham/tom-tat.txt"]
     names += sorted(p.relative_to(root).as_posix() for p in evidence.glob("*/*.json"))
     for name in _source_paths(root, "HEAD"):
         if PurePosixPath(name).parts[0] in SOURCE_DIRS and not name.endswith(".md"):
