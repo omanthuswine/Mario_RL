@@ -86,6 +86,8 @@ def _check_run(root, run, selected):
         folder = root / folder
     files = {name: _file(root, folder / name) for name in ("config.yaml", "progress.csv", "evals.csv")}
     checkpoint = _file(root, run["checkpoint"])
+    if run.get("checkpoint_sha256") and _sha256(checkpoint) != run["checkpoint_sha256"]:
+        raise ValueError(f"{label}: sai SHA-256 checkpoint")
     try:
         ck = torch.load(checkpoint, map_location="cpu", weights_only=True)
     except UnpicklingError as exc:
@@ -96,6 +98,8 @@ def _check_run(root, run, selected):
     if not {"model", "optimizer", "global_step"} <= set(ck):
         raise ValueError(f"{label}: checkpoint thiếu model, optimizer hoặc global_step")
     level, step = str(config["level"]), int(ck["global_step"])
+    if run.get("global_step", step) != step:
+        raise ValueError(f"{label}: số bước không khớp manifest")
     if level != run["level"]:
         raise ValueError(f"{label}: màn trong cấu hình không khớp manifest")
     progress = _rows(files["progress.csv"], ("global_step", "sps", "lr", "policy_loss", "value_loss",
@@ -126,6 +130,14 @@ def _check_run(root, run, selected):
         if any(not isinstance(n, int) or isinstance(n, bool) or not 0 <= n <= 3000 for n in result["steps"]):
             raise ValueError(f"{label}: số bước đánh giá ngoài giới hạn 3000")
         rate = result["flag_rate"]
+        if "expected_flags" in run and rate * 20 != run["expected_flags"]:
+            raise ValueError(f"{label}: số lượt chạm cờ không khớp manifest")
+        if run.get("evals_source"):
+            row = next(r for r in evaluations if int(r["global_step"]) == step)
+            if (int(row["seed"]) != result["seed"] or int(row["episodes"]) != result["episodes"]
+                    or float(row["flag_rate"]) != rate
+                    or list(map(int, row["x_pos"].split())) != result["x_pos"]):
+                raise ValueError(f"{label}: CSV chấm ngoài không khớp JSON")
         if not 0 <= rate <= 1 or abs(rate * 20 - round(rate * 20)) > 1e-6:
             raise ValueError(f"{label}: flag_rate không phù hợp 20 lượt")
         if result["threshold"] != 0.8 or result["solved"] != (rate >= 0.8):
@@ -140,7 +152,53 @@ def _check_run(root, run, selected):
               "global_step": step, "checkpoint": checkpoint.name,
               "init_from": config.get("init_from"), "resume": config.get("resume"),
               "selected": selected}
+    prefix = f"cac-lan-chay/{label}"
+    record.update(run_dir=prefix, checkpoint_path=f"{prefix}/checkpoints/{checkpoint.name}",
+                  checkpoint_sha256=_sha256(checkpoint), config_path=f"{prefix}/config.yaml",
+                  progress_path=f"{prefix}/progress.csv", evals_path=f"{prefix}/evals.csv")
+    if selected:
+        record.update(evaluation_path=f"{prefix}/danh-gia/ket-qua.json",
+                      video_path=f"{prefix}/danh-gia/video.mp4", evaluation_seed=2026,
+                      evaluation_episodes=20, flag_count=round(rate * 20))
+    for key in ("evaluation_torch", "evals_source", "training_source", "training_env",
+                "episodes_table", "multi_seed"):
+        if key in run:
+            record[key] = run[key]
     return files, record
+
+
+def _ppo_materials(root, records, manifest):
+    """Chỉ thêm các tệp cần thiết cho bộ PPO của nhóm, tách riêng dữ liệu thử."""
+    if [(r["level"], r["global_step"]) for r in records] != [
+            ("1-1", 4997120), ("4-1", 4997120), ("7-1", 9998336)]:
+        raise ValueError("Bộ PPO nhóm 4 phải có đúng ba mốc đã chọn")
+    last = records[-1]
+    if last["checkpoint_sha256"] != "8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18" or last["flag_count"] != 19:
+        raise ValueError("Cần bản TV4 7-1 seed 1 từ E0, đạt 19/20")
+    chain = _rows(root / manifest["runs"][-1]["run_dir"] / "progress.csv", ("global_step", "flag_rate"))
+    if [int(r["global_step"]) for r in chain] != list(range(4096, last["global_step"] + 1, 4096)):
+        raise ValueError("Chuỗi huấn luyện 7-1 không liên tục")
+    scores = _rows(root / last["multi_seed"], ("seed", "flags", "episodes"))
+    if (len(scores) != 16 or len({r["seed"] for r in scores}) != 16
+            or sum(int(r["flags"]) for r in scores) != 279
+            or any(int(r["episodes"]) != 20 for r in scores)):
+        raise ValueError("Bảng điểm 7-1 không khớp kết quả 16 seed")
+    names = ["pyproject.toml", "de-bai.md", "trinh-chieu/xem-video.html", "nop-bai/dong_goi.py",
+             "tools/wheels/nes_py-8.2.1-py3-none-win_amd64.whl",
+             "nop-bai/ppo/tai_luyen.py", "nop-bai/ppo/kiem_tra.py",
+             "nop-bai/ppo/diem-7-1.csv", "nop-bai/ppo/luot-7-1.csv"]
+    for folder in ("bao-cao", "trinh-chieu"):
+        names.append(f"{folder}/{folder}.tex")
+        for chart in ("hoc-ppo", "doi-chung-ppo", "truot-theo-seed", "vi-tri-7-1"):
+            names.append(f"{folder}/hinh/{chart}.pdf")
+    for level in ("1-1", "4-1", "7-1"):
+        names.append(f"trinh-chieu/hinh/demo-{level}.png")
+    for name in _source_paths(root, "HEAD"):
+        if PurePosixPath(name).parts[0] in SOURCE_DIRS and not name.endswith(".md"):
+            names.append(name)
+    entries = {name: _file(root, name) for name in names}
+    entries["README.md"] = _file(root, "nop-bai/ppo/README.md")
+    return entries
 
 
 def prepare(root, manifest):
@@ -169,6 +227,8 @@ def prepare(root, manifest):
         prefix = f"cac-lan-chay/{record['label']}"
         entries.update({f"{prefix}/{name}": path for name, path in files.items()})
         records.append(record)
+    if manifest.get("profile") == "nhom-4-ppo":
+        entries.update(_ppo_materials(root, records, manifest))
     return entries, records
 
 
@@ -185,12 +245,15 @@ def package(root, manifest, destination, *, check_only=False):
     hashes = []
     output = destination.open("xb")
     try:
-        with output, zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with output, zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
             for name, path in sorted(entries.items()):
                 archive.write(path, name)
                 hashes.append({"path": name, "sha256": _sha256(path)})
-            for commit in sorted({run["code_commit"] for run in records} | {submission_commit}):
+            commits = {run["code_commit"] for run in records} | {submission_commit}
+            for commit in sorted(commits):
                 paths = _source_paths(root, commit)
+                if manifest.get("profile") == "nhom-4-ppo":
+                    paths = [p for p in paths if p.startswith("mario_ppo/") and p.endswith(".py")]
                 if not paths:
                     raise ValueError(f"Commit {commit[:7]} không có tệp mã nguồn để đóng gói")
                 source = _git(root, "--literal-pathspecs", "archive", "--format=zip", commit, "--", *paths)

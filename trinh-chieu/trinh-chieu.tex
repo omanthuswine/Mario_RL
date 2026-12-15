@@ -1,0 +1,267 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\definecolor{navy}{HTML}{20365D}
+\definecolor{ink}{HTML}{162943}
+\definecolor{accent}{HTML}{00736B}
+
+\usepackage{fontspec}
+\usepackage{amsmath,booktabs,tabularx,graphicx}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
+  \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}}{\setsansfont{Latin Modern Sans}}}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{title page}[default][colsep=-4bp,rounded=true,shadow=false]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercolor{button}{fg=white,bg=structure.fg}
+\graphicspath{{hinh/}}
+\title[Mario với PPO]{Dạy Mario vượt màn bằng PPO}
+\subtitle{Tác tử có vượt màn khi thay đổi thời điểm xuất phát?}
+\author[Nhóm 4]{%
+  \texorpdfstring{%
+    \textbf{Nhóm 4}\\[0.65em]
+    \begin{tabular}{@{}l@{\hspace{2.4em}}l@{}}
+      Nguyễn Công Kiên     & Nguyễn Quý Hải Đăng \\[0.25em]
+      Nguyễn Thiên Trường  & Trần Quốc Anh
+    \end{tabular}%
+  }{Nhóm 4}%
+}
+\institute[Học tăng cường]{Học phần Học tăng cường}
+\date[HK1, 2026–2027]{Học kỳ 1, năm học 2026–2027}
+\subject{Đồ án Học tăng cường}
+\hypersetup{colorlinks=false,pdfborder={0 0 0}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\labeltext}[1]{{\color{structure.fg}\bfseries #1}}
+\newcommand{\metric}[2]{{\LARGE\color{structure.fg}\bfseries #1}\par\smallskip{\small #2\par}}
+
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\setmonofont{Latin Modern Mono}}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{title}{fg=white,bg=navy}
+\setbeamercolor{author in head/foot}{fg=white,bg=navy}
+\setbeamercolor{title in head/foot}{fg=white,bg=navy!88!white}
+\setbeamercolor{date in head/foot}{fg=white,bg=navy!80!white}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\hd}[1]{\par{\color{navy}\bfseries #1\par}\smallskip}
+\newcommand{\focus}[1]{{\bfseries\color{accent}#1}}
+\newcommand{\fine}[1]{\par\smallskip{\footnotesize\color{ink!86}#1\par}}
+\newcommand{\gap}{\par\vspace{2.4mm}}
+\newcommand{\release}[2]{\href{https://github.com/omanthuswine/Mario_RL/releases/tag/#1}{\textcolor{accent}{\underline{#2}}}}
+\newcommand{\linkSeven}{7-1 TV4}
+\newcommand{\linkFour}{\release{tv4-sua-va-cham-v1}{4-1 TV2}}
+\newcommand{\linkOne}{\release{E0}{1-1 E0}}
+\begin{document}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\note{Mở đầu bằng câu hỏi cùng một tác tử có qua màn khi phải chờ lâu hơn trước bước đầu tiên hay không.}
+\section{Bài toán}
+\begin{frame}{Cả ba màn đều vượt ngưỡng 16/20 ở seed 2026}
+\centering
+\begin{columns}[T,onlytextwidth]
+\column{.31\textwidth}\centering
+\includegraphics[height=31mm]{demo-1-1.png}\par\smallskip
+\textbf{1-1}\par{\small Màn cơ sở}
+\column{.31\textwidth}\centering
+\includegraphics[height=31mm]{demo-4-1.png}\par\smallskip
+\textbf{4-1}\par{\small Màn thưởng}
+\column{.31\textwidth}\centering
+\includegraphics[height=31mm]{demo-7-1.png}\par\smallskip
+\textbf{7-1}\par{\small Màn cộng điểm}
+\end{columns}
+\par\medskip
+\large 1-1 và 4-1 đạt \focus{20/20}. Màn 7-1 đạt \focus{19/20}.
+\fine{Ảnh minh họa từng màn. Kết quả tính trên game gốc với các bản PPO E0, TV2 và TV4.}
+\note{Kết quả lấy từ JSON của từng màn ở seed 2026. Màn 7-1 dùng TV4 seed học 1, khởi tạo từ E0.}
+\end{frame}
+
+\begin{frame}{Thay đổi thời điểm xuất phát có ý nghĩa gì?}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}
+\metric{0–30}{bước chờ đầu mỗi lượt}
+\par\bigskip
+\metric{16/20}{lượt chạm cờ để vượt màn}
+\column{.57\textwidth}
+\hd{Cùng seed, cùng chuỗi chờ}
+Script sinh số bước đứng yên (NOOP) cho từng lượt. Khi Mario bắt đầu di chuyển, quái và vật cản di động có thể đã đổi vị trí.
+\gap
+\hd{Cách tính một lượt đạt}
+Tác tử lấy mẫu từ chính sách đã học. Trò chơi phải báo chạm cờ trong tối đa 3.000 bước. Đi gần tới cờ vẫn có thể trượt.
+\end{columns}
+\note{Theo Mục 4 của đề, seed 2026 sinh cả dãy 20 lượt. Chạy lại một lượt trong app luôn bắt đầu từ đầu dãy. Seed cũng đặt trạng thái bộ sinh số ngẫu nhiên dùng lấy mẫu hành động.}
+\end{frame}
+
+\section{Phương pháp}
+\begin{frame}{PPO học cách chọn nút từ ảnh màn hình}
+\begin{columns}[T,onlytextwidth]
+\column{.465\textwidth}
+\hd{Quan sát}
+Mỗi bước giữ nút tối đa 4 khung NES. Mạng nhận 4 ảnh xám $84\times84$ gần nhất để nhận biết hướng di chuyển.
+\gap
+\hd{Mạng Nature-CNN}
+Ba lớp chập và lớp ẩn 512 nút dùng chung cho hai đầu ra. Actor cho xác suất của 7 thao tác. Critic ước lượng giá trị trạng thái.
+\column{.485\textwidth}
+\hd{Cập nhật chính sách}
+GAE ước lượng lợi thế của hành động. PPO giới hạn mức tăng mục tiêu khi xác suất hành động thay đổi quá mạnh.
+\[
+ \rho_t=\frac{\pi_{\theta}(a_t\mid s_t)}{\pi_{\mathrm{old}}(a_t\mid s_t)}
+\]
+\small Nhóm dùng khoảng cắt $[0{,}8\,;\,1{,}2]$, 4.096 mẫu mỗi đợt và 4 vòng cập nhật.
+\end{columns}
+\par\bigskip
+\focus{137/137 kiểm thử đạt} trên nhánh \texttt{tv4/ppo}.
+\note{Mạng chỉ nhận ảnh. Dữ liệu vị trí và thời gian dùng lúc học để tính thưởng. GAE dùng giá trị của quan sát cuối khi lượt bị cắt, đặt giá trị kế tiếp bằng 0 khi lượt kết thúc thật. Nguồn là mã PPO và bộ pytest của nhóm.}
+\end{frame}
+
+\begin{frame}{Tỉ lệ chạm cờ ở 7-1 tăng chậm hơn hai màn đầu}
+\centering
+\includegraphics[height=51mm,width=\linewidth,keepaspectratio]{hoc-ppo.pdf}
+\par\raggedright
+\small Ở gần 2 triệu bước, tỉ lệ chạm cờ trong 100 lượt học gần nhất đạt \focus{95\%} ở 1-1 và 4-1, trong khi 7-1 đạt \focus{31\%}. Đến cuối chặng, 7-1 đạt 91\%.
+\note{Các đồ thị là trung bình trượt 9 lần cập nhật từ progress.csv. Chỉ so sánh tỉ lệ chạm cờ giữa các màn vì độ dài và thưởng khác nhau. KL và tỉ lệ cắt có thể tăng trở lại khi chuyển lịch học.}
+\end{frame}
+
+\begin{frame}{Ở 1-1, E1 học chậm hơn trong nửa triệu bước đầu}
+\begin{columns}[c,onlytextwidth]
+\column{.565\textwidth}
+\includegraphics[width=\linewidth]{doi-chung-ppo.pdf}
+\fine{Cả ba lần đều dùng seed 1 và cùng lịch tốc độ học.}
+\column{.395\textwidth}
+\hd{Ba lần huấn luyện}
+\small
+\textbf{E0} dùng $\gamma=0{,}90$ và giảm dần hệ số entropy.
+\gap
+\textbf{E1} chỉ tăng $\gamma$ lên 0,99.
+\gap
+\textbf{E2} giữ $\gamma$ của E0 và cố định hệ số entropy ở 0,01.
+\end{columns}
+\par\bigskip
+\small Ở 503.808 bước, E1 đạt 17\% so với 77\% của E0. Sau gần 2 triệu bước, chênh lệch còn 2 điểm phần trăm. E2 và E0 cùng đạt 95\%.
+\note{Giả thuyết ban đầu là coi trọng thưởng ở xa giúp qua chướng ngại tốt hơn. Chênh lệch 60 điểm phần trăm lúc đầu đi ngược giả thuyết. Kết quả chỉ áp dụng cho lần chạy này. Các số dùng thống kê 100 lượt học, không phải lượt chấm.}
+\end{frame}
+
+\section{Chọn checkpoint}
+\begin{frame}{4-1 đạt 80/80 trên cả hai phiên bản game}
+\small
+Nhóm khởi tạo 4-1 từ E0 và huấn luyện trên bản kiểm tra thêm va chạm ở khung hình lẻ. Nhóm chấm từng checkpoint ở cùng bốn seed 2026, 1, 7 và 42.
+\par\bigskip
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule Màn và nhánh & Bước học & Game gốc & Game đã sửa\\\midrule
+4-1 TV2 & 4.997.120 & \focus{80/80} & \focus{80/80}\\
+7-1 TV2 & 9.998.336 & 62/80 & 66/80\\
+7-1 TV4 & 9.998.336 & \textbf{71/80} & 3/80\\\bottomrule
+\end{tabularx}
+\par\bigskip
+\hd{Lựa chọn cho 7-1}
+Nhóm chọn TV4 vì tác tử chạm cờ nhiều hơn 9 lượt trên game gốc. Khi đổi sang bản sửa va chạm, TV4 chỉ đạt 3/80. Hai nhánh còn khác nhau ở trọng số khởi tạo.
+\note{Giải thích hai mốc 7-1 cùng số bước nhưng khác trọng số và lịch sử huấn luyện. TV2 khởi tạo 7-1 từ 4-1 đã sửa. TV4 khởi tạo từ E0. Các tệp eval-goc, eval-da-sua và ghi chú train-sua-va-cham của nhóm ghi kết quả đối chiếu.}
+\end{frame}
+
+\begin{frame}{TV4 học 7-1 qua bốn chặng trên game gốc}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\hd{Chuyển giao từ 1-1}
+\small
+Nhóm nạp trọng số E0 và bắt đầu đếm bước 7-1 từ 0. Mỗi lần học tiếp, nhóm giữ cả trọng số và trạng thái Adam.
+\gap
+Ở chặng cuối, nhóm tăng $\gamma$ từ 0,90 lên 0,95 để tác tử coi trọng phần thưởng xa hơn.
+\column{.485\textwidth}
+\hd{100 lượt học gần nhất}
+\small
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule Mốc tích lũy & $\gamma$ & Chạm cờ\\\midrule
+999.424 & 0,90 & 19/100\\
+4.997.120 & 0,90 & 75/100\\
+6.995.968 & 0,90 & 80/100\\
+9.998.336 & 0,95 & \focus{91/100}\\\bottomrule
+\end{tabularx}
+\end{columns}
+\par\bigskip
+\small Mỗi đợt thu 4.096 bước từ 16 môi trường. Sau 2.441 đợt, tổng số bước của 7-1 vẫn dưới 10 triệu.
+\note{Bảng lấy cột flag\_rate ở bốn mốc trong progress.csv. Đây là kết quả khi học. Khi chấm, nhóm dùng 20 lượt riêng theo Mục 4.}
+\end{frame}
+
+\section{Đánh giá và demo}
+\begin{frame}{7-1 đạt ít nhất 16/20 ở 14 trong 16 seed}
+\centering
+\includegraphics[width=\linewidth]{truot-theo-seed.pdf}
+\par\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.36\textwidth}
+\metric{279/320}{87,19\% lượt chạm cờ}
+\column{.6\textwidth}
+\small Seed 57 đạt trọn 20 lượt. Hai seed 509 và 1601 cùng đạt 15/20. Seed chính thức 2026 có một lượt trượt.
+\end{columns}
+\par\medskip
+\fine{Mỗi seed gồm 20 lượt. Mục 4 dùng seed 2026 để tính điểm.}
+\note{Bảng diem-7-1.csv tổng hợp kết quả 16 seed. Cột cam biểu thị những seed có hơn 4 lượt trượt.}
+\end{frame}
+
+\begin{frame}{25 trong 41 lượt trượt dừng ở đoạn $x=2100$–$2299$}
+\begin{columns}[c,onlytextwidth]
+\column{.56\textwidth}
+\includegraphics[width=\linewidth]{vi-tri-7-1.pdf}
+\fine{Mỗi hàng đếm số lượt trượt theo vị trí cuối. Cờ nằm ở $x=2857$.}
+\column{.405\textwidth}
+\hd{Vị trí lặp lại nhiều nhất}
+Có 7 lượt dừng ở $x=2197$. Ở seed 2026, lượt thứ ba bắt đầu với 0 NOOP và dừng ở $x=2170$.
+\gap
+Lượt trượt dài nhất kéo dài 299 bước, thấp hơn nhiều so với giới hạn 3.000 bước.
+\end{columns}
+\par\bigskip
+\small Vị trí cuối cho biết đoạn cần tập thêm. Tọa độ chưa đủ để xác định vật gây va chạm.
+\note{Đếm các vị trí x trong luot-7-1.csv. Có 279 lượt đến x bằng 2857, khớp tổng số lượt chạm cờ.}
+\end{frame}
+
+\begin{frame}{Demo 7-1 với ba thời điểm xuất phát}
+\large
+\textbf{Cùng một checkpoint, ba lượt chạy riêng trên app}
+\par\bigskip
+\normalsize
+\renewcommand{\arraystretch}{1.4}
+\begin{tabularx}{\linewidth}{@{}Yrrrl@{}}
+\toprule Seed & NOOP & Bước & Vị trí cuối & Kết quả\\\midrule
+2026 & 26 & 252 & 2857 & \textbf{\textcolor{accent}{Chạm cờ}}\\
+7 & 29 & 116 & 1383 & Chưa chạm cờ\\
+11 & 4 & 299 & 2636 & Chưa chạm cờ\\\bottomrule
+\end{tabularx}
+\par\bigskip
+\small Mỗi lần nhập seed trong app, tác tử chơi lượt đầu tiên của seed đó. Bảng ghi ba lượt đầu trên cùng bản TV4 9.998.336 bước.
+\note{Mở app Windows, chọn 7-1. Chạy lần lượt với seed 2026, 7 và 11. Đối chiếu dòng đầu mỗi seed trong luot-7-1.csv.}
+\end{frame}
+
+\begin{frame}{Kết quả theo giao thức của đề}
+\begin{columns}[T,onlytextwidth]
+\column{.5\textwidth}
+\hd{Số lượt chạm cờ trên game gốc}
+{\small\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule Bản PPO & Seed 2026 & 4 seed\\\midrule
+\linkOne & 20/20 & 79/80\\
+\linkFour & 20/20 & 80/80\\
+\linkSeven & 19/20 & 71/80\\\bottomrule
+\end{tabularx}}
+\fine{Bốn seed chung là 2026, 1, 7 và 42.}
+\gap
+\small 4-1 dùng 4.997.120 bước. Màn cộng điểm 7-1 dùng 9.998.336 bước. Cả hai đều dưới 10 triệu.
+\column{.45\textwidth}
+\hd{Phân công}
+\small
+\textbf{TV1} xử lý ảnh và phần thưởng.
+\gap
+\textbf{TV2} xây dựng mạng, tích hợp vòng học và sửa va chạm khi tập.
+\gap
+\textbf{TV3} cài GAE, chấm nhiều seed và phân tích vị trí cuối.
+\gap
+\textbf{TV4} cài PPO, chạy đối chứng và huấn luyện 4-1, 7-1.
+\end{columns}
+\vfill
+\fine{Gói nộp và app Windows dùng cùng ba checkpoint PPO và PyTorch 2.10 trên CPU.}
+\note{Nhóm chọn 4-1 cho phần bắt buộc. Màn 7-1 đạt 19/20 trên game gốc với seed 2026.}
+\end{frame}
+\end{document}

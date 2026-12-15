@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video demo Mario · Nhóm 4</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #182138;
+      background: #f2f4fa;
+    }
+    body { margin: 0; }
+    main {
+      max-width: 76rem;
+      margin-inline: auto;
+      padding: clamp(1rem, 4vw, 3rem);
+    }
+    header {
+      margin-bottom: 1.5rem;
+      border-bottom: 3px solid #20365d;
+      padding-bottom: 1rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 3.5vw, 2.15rem);
+      line-height: 1.2;
+    }
+    .videos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 1rem;
+    }
+    section {
+      overflow: hidden;
+      border-radius: .5rem;
+      border: 1px solid #d7dcef;
+      background: white;
+    }
+    h2 {
+      margin: 0;
+      padding: .7rem 1rem;
+      font-size: 1.12rem;
+      color: white;
+      background: #20365d;
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 15;
+      background: #0b0d17;
+    }
+    video:focus-visible {
+      outline: 2px solid #20365d;
+      outline-offset: -3px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>PPO trên game gốc · Nhóm 4</h1><p>Ở seed 2026, 1-1 và 4-1 đạt 20/20 lượt chạm cờ. Màn 7-1 đạt 19/20. Mỗi video ghi một lượt do script chấm chọn.</p></header>
+    <div class="videos">
+      <section>
+        <h2 id="man-1-1">Màn 1-1 · E0</h2>
+        <video controls playsinline preload="metadata" aria-labelledby="man-1-1">
+          <source src="../cac-lan-chay/e0-s1/danh-gia/video.mp4" type="video/mp4">
+          <a href="../cac-lan-chay/e0-s1/danh-gia/video.mp4">Mở video 1-1</a>
+        </video>
+      </section>
+      <section>
+        <h2 id="man-4-1">Màn 4-1 · TV2</h2>
+        <video controls playsinline preload="metadata" aria-labelledby="man-4-1">
+          <source src="../cac-lan-chay/4-1-tv2-s2/danh-gia/video.mp4" type="video/mp4">
+          <a href="../cac-lan-chay/4-1-tv2-s2/danh-gia/video.mp4">Mở video 4-1</a>
+        </video>
+      </section>
+      <section>
+        <h2 id="man-7-1">Màn 7-1 · TV4, 9.998.336 bước</h2>
+        <video controls playsinline preload="metadata" aria-labelledby="man-7-1">
+          <source src="../cac-lan-chay/7-1-tv4-s1/danh-gia/video.mp4" type="video/mp4">
+          <a href="../cac-lan-chay/7-1-tv4-s1/danh-gia/video.mp4">Mở video 7-1</a>
+        </video>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

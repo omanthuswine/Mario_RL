@@ -1,0 +1,224 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\definecolor{navy}{HTML}{20365D}
+\definecolor{ink}{HTML}{162943}
+\definecolor{accent}{HTML}{00736B}
+
+\usepackage{fontspec}
+\usepackage{amsmath,booktabs,tabularx,graphicx}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
+  \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}}{\setsansfont{Latin Modern Sans}}}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{title page}[default][colsep=-4bp,rounded=true,shadow=false]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\graphicspath{{hinh/}}
+\hypersetup{colorlinks=false,pdfborder={0 0 0}}
+\title[Báo cáo PPO]{Dạy Mario vượt màn bằng PPO}
+\subtitle{Báo cáo thực nghiệm trên các màn 1-1, 4-1 và 7-1}
+\author[Nhóm 4]{%
+  \texorpdfstring{%
+    \textbf{Nhóm 4}\\[0.65em]
+    \begin{tabular}{@{}l@{\hspace{2.4em}}l@{}}
+      Nguyễn Công Kiên    & Nguyễn Quý Hải Đăng \\[0.25em]
+      Nguyễn Thiên Trường & Trần Quốc Anh
+    \end{tabular}%
+  }{Nhóm 4}%
+}
+\institute[Học tăng cường]{Học phần Học tăng cường}
+\date[HK1, 2026–2027]{Học kỳ 1, năm học 2026–2027}
+\subject{Báo cáo đồ án Học tăng cường}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\captiontext}[1]{\par\smallskip{\footnotesize\color{black!76}\noindent#1\par}}
+
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\setmonofont{Latin Modern Mono}}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{title}{fg=white,bg=navy}
+\setbeamercolor{author in head/foot}{fg=white,bg=navy}
+\setbeamercolor{title in head/foot}{fg=white,bg=navy!88!white}
+\setbeamercolor{date in head/foot}{fg=white,bg=navy!80!white}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\hd}[1]{\par{\color{navy}\bfseries #1\par}\smallskip}
+\newcommand{\focus}[1]{{\bfseries\color{accent}#1}}
+\newcommand{\fine}[1]{\par\smallskip{\footnotesize\color{ink!86}#1\par}}
+\newcommand{\gap}{\par\vspace{2.4mm}}
+\newcommand{\release}[2]{\href{https://github.com/omanthuswine/Mario_RL/releases/tag/#1}{\textcolor{accent}{\underline{#2}}}}
+\newcommand{\linkSeven}{7-1 TV4}
+\newcommand{\linkFour}{\release{tv4-sua-va-cham-v1}{4-1 TV2}}
+\newcommand{\linkOne}{\release{E0}{1-1 E0}}
+\begin{document}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\section{Cài đặt}
+\begin{frame}[t]{Tác tử chỉ dùng bốn ảnh xám để chọn hành động}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\hd{Từ ảnh đến quyết định}
+Nhóm lặp mỗi thao tác tối đa 4 khung NES và cộng thưởng. Mạng chỉ nhận 4 ảnh xám $84\times84$ gần nhất để nhận biết chuyển động.
+\gap
+Nature-CNN dùng ba lớp chập và lớp ẩn 512 nút. Actor cho xác suất của 7 tổ hợp nút trong tập \texttt{simple}. Critic ước lượng $V(s)$.
+\gap
+\hd{Ranh giới giữa các lượt}
+GAE dừng truy hồi khi đổi lượt. Giá trị kế tiếp bằng 0 khi lượt kết thúc thật và bằng $V$ của ảnh cuối khi lượt bị cắt.
+\gap
+{\footnotesize Trên Windows, nhóm dùng \texttt{spawn} để tạo tiến trình và biên dịch \texttt{nes-py} bằng Zig để xử lý lỗi cài đặt.}
+\column{.485\textwidth}
+\hd{Cập nhật PPO}
+Với $\rho_t$ là tỉ số xác suất hành động mới so với cũ, nhóm tối đa hóa trung bình của
+\[
+\min\{\rho_t\hat A_t,\ \mathrm{clip}(\rho_t,0{,}8,1{,}2)\hat A_t\}.
+\]
+Nhóm chuẩn hóa lợi thế, dùng MSE cho critic và giới hạn chuẩn gradient ở 0,5.
+\gap
+\hd{Kiểm thử trên nhánh tv4/ppo}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}Yr@{}}
+\toprule Nhóm kiểm thử & Qua / tổng\\\midrule
+Xử lý ảnh và mạng & 21/21\\
+GAE và cập nhật PPO & 31/31\\
+Tích hợp và kiểm thử khác & 85/85\\\midrule
+\textbf{Tổng pytest} & \textbf{137/137}\\\bottomrule
+\end{tabularx}}
+\end{columns}
+
+\end{frame}
+
+\section{Huấn luyện}
+\begin{frame}[t]{Cấu hình và chi phí huấn luyện từng màn}
+\small
+Cấu hình chung dùng Adam, $16\times256$ bước, 8 lô nhỏ và 4 vòng cập nhật mỗi đợt.
+\par\medskip
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+\toprule Màn và seed học & GPU & Bước tác tử & Bước/s & Giờ:phút & $\gamma$ & $\lambda$\\ \midrule
+1-1 E0, seed 1 & RTX 4050 & 4.997.120 & 399 & 3:29 & 0,90 & 0,95\\
+4-1 TV2, seed 2 & RTX 5090 & 4.997.120 & 1.315 & 1:03 & 0,90 & 0,95\\
+7-1 TV4, seed 1 & RTX 5090 & 9.998.336 & 1.350 & 2:03 & 0,95 & 0,95\\ \bottomrule
+\end{tabularx}}
+\fine{Thời gian của 1-1 và 4-1 ước tính từ tốc độ cuối lần chạy. Bốn chặng 7-1 mất tổng cộng 7.408 giây. Bảng ghi tốc độ trung bình và các hệ số của chặng cuối.}
+\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\hd{1-1 và 4-1}
+\footnotesize E0 học từ đầu. TV2 khởi tạo 4-1 từ E0 và bật sửa va chạm khi học. Hai màn dùng tốc độ học ban đầu 0,00025 và giảm hệ số entropy từ 0,01 xuống 0,0005. Trọng số tiến độ, thời gian và phạt chết lần lượt là $(1,1,2)$. Thưởng cờ thêm 5.
+\column{.48\textwidth}
+\hd{7-1 trên game gốc}
+\footnotesize TV4 khởi tạo từ E0. Ba lần nối tiếp ở bước 999.424, 4.997.120 và 6.995.968 đều giữ trạng thái Adam. Nhóm dùng trọng số $(1,1,2)$, thưởng cờ 5 và giảm hệ số entropy về 0,0005. Chặng cuối dùng $\gamma=0{,}95$.
+\end{columns}
+\vfill
+\fine{Nhóm đặt trọng số xu và hạ địch bằng 0. Cả 4-1 và 7-1 đều dưới 10 triệu bước. Màn 4-1 thuộc Mục 3.3 và 7-1 là màn cộng điểm ngoài danh sách.}
+\end{frame}
+
+\begin{frame}[t]{Diễn biến học trên ba màn}
+\centering
+\includegraphics[width=\linewidth,height=47mm,keepaspectratio]{hoc-ppo.pdf}
+\par\raggedright\footnotesize
+\textbf{Hiệu quả.} Sau gần 2 triệu bước, 1-1 và 4-1 đều chạm cờ 95/100 lượt gần nhất, còn 7-1 đạt 31/100. Lợi tức và vị trí cuối cũng tăng chậm hơn ở 7-1.
+\par\smallskip
+\textbf{Cập nhật.} Khi tốc độ học giảm, KL và tỉ lệ cắt tiến gần 0. Entropy của 7-1 giảm từ 0,62 ở gần một triệu bước xuống 0,43 ở mốc cuối. Tác tử chạm cờ trong 91/100 lượt học cuối.
+\par\smallskip
+{\scriptsize Các đường biểu diễn trung bình trượt 9 lần cập nhật. Nhóm tính lại thống kê 100 lượt khi bắt đầu chặng mới.}
+\end{frame}
+
+\section{Thí nghiệm}
+\begin{frame}[t]{Ảnh hưởng của hệ số chiết khấu và entropy ở 1-1}
+\small
+\textbf{Giả thuyết.} Nếu tác tử coi trọng phần thưởng ở xa hơn, nó có thể học cách vượt chướng ngại sớm hơn. Nhóm so sánh E1 với E0, rồi dùng E2 để thử riêng lịch entropy.
+\gap
+\begin{columns}[T,onlytextwidth]
+\column{.515\textwidth}
+\includegraphics[width=\linewidth]{doi-chung-ppo.pdf}
+\fine{Cùng seed học 1, lịch tốc độ học và 1.998.848 bước đầu. Đồ thị lấy trung bình trượt 13 lần cập nhật.}
+\column{.46\textwidth}
+\hd{Tỉ lệ trong 100 lượt học gần nhất}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule Mốc bước & E0 & E1 & E2\\\midrule
+503.808 & 77\% & 17\% & 64\%\\
+1.003.520 & 95\% & 72\% & 87\%\\
+1.998.848 & 95\% & 93\% & 95\%\\\bottomrule
+\end{tabularx}}
+\par\medskip
+\footnotesize E0 dùng $\gamma=0{,}90$ và giảm dần hệ số entropy. E1 chỉ tăng $\gamma$ lên 0,99. E2 giữ $\gamma$ của E0 và cố định hệ số entropy ở 0,01.
+\end{columns}
+\vfill
+\small
+\textbf{Kết luận.} E1 thấp hơn E0 60 điểm phần trăm ở mốc đầu. E2 bắt kịp E0 ở mốc cuối. Với một seed học, nhóm chưa thấy lợi ích của việc tăng $\gamma$ hoặc giữ entropy cố định trên màn này.
+\end{frame}
+
+\begin{frame}[t]{Vì sao nhóm chọn hai cách huấn luyện khác nhau?}
+\small
+\hd{Đối chiếu va chạm ở 4-1 và 7-1}
+Mỗi hàng dùng cùng checkpoint và 4 seed đánh giá 2026, 1, 7, 42. Nhóm chỉ thay phiên bản game khi đối chiếu. Bản sửa kiểm tra thêm va chạm ở các khung hình lẻ.
+\par\medskip
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule Checkpoint & Game gốc & Game đã sửa & Seed 2026, gốc\\ \midrule
+4-1 TV2, 4.997.120 bước & \textbf{80/80} & 80/80 & 20/20\\
+7-1 TV2, 9.998.336 bước & 62/80 & 66/80 & 14/20\\
+7-1 TV4, 9.998.336 bước & 71/80 & 3/80 & 19/20\\\bottomrule
+\end{tabularx}
+\gap
+\begin{columns}[T,onlytextwidth]
+\column{.465\textwidth}
+\hd{4-1 giữ kết quả ở cả hai bản}
+\footnotesize Nhóm chọn bản TV2 học trên game sửa va chạm. Khi chấm theo đề, tác tử chơi game gốc. Cả 80 lượt đều tới cờ ở $x=3593$.
+\column{.505\textwidth}
+\hd{7-1 chọn TV4 từ E0}
+\footnotesize Hai bản 7-1 cùng học 9.998.336 bước. TV4 học trên game gốc và chạm cờ nhiều hơn TV2 9 lượt trong 80 lượt. Ở seed 2026, TV4 đạt 19/20, còn TV2 đạt 14/20.
+\end{columns}
+\vfill
+\fine{TV4 chỉ đạt 3/80 khi đổi sang game sửa va chạm. Nhóm dùng game gốc để chấm theo đề. Hai nhánh còn khác nhau ở checkpoint khởi tạo.}
+\end{frame}
+
+\section{Kết quả}
+\begin{frame}[t]{7-1 đạt ngưỡng 16/20 ở 14 trong 16 seed}
+\centering
+\includegraphics[width=\linewidth,height=31mm,keepaspectratio]{truot-theo-seed.pdf}
+\par\raggedright\footnotesize
+TV4 đạt \focus{279/320 lượt chạm cờ (87,19\%)}. Seed 57 đạt 20/20. Hai seed 509 và 1601 cùng đạt 15/20, thấp hơn ngưỡng một lượt. Seed 2026 đạt 19/20.
+\par\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.465\textwidth}
+\includegraphics[width=\linewidth,height=30mm,keepaspectratio]{vi-tri-7-1.pdf}
+\column{.51\textwidth}
+\hd{25/41 lượt trượt ở $x=2100$–$2299$}
+Trong đó, 7 lượt cùng kết thúc ở $x=2197$. Ở seed 2026, lượt thứ ba bắt đầu với 0 NOOP và dừng ở $x=2170$ sau 201 bước.
+\par\smallskip
+Lượt trượt dài nhất chỉ có 299 bước. Các lượt này kết thúc trước giới hạn 3.000 bước. Vị trí cuối chưa đủ để xác định nguyên nhân va chạm.
+\end{columns}
+\end{frame}
+
+\begin{frame}[t]{Kết quả trên game gốc và phân công}
+\small
+Script gốc lấy mẫu hành động, dùng 0–30 NOOP đầu lượt và giới hạn 3.000 bước. Tác tử cần chạm cờ ít nhất 16/20 lượt với seed 2026.
+\par\medskip
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule Bản PPO & Seed 2026 & 4 seed chung & 16 seed\\ \midrule
+\linkOne\ (cơ sở) & 20/20 & 79/80 & Chưa đo\\
+\linkFour\ (màn thưởng) & 20/20 & 80/80 & Chưa đo\\
+\linkSeven\ (cộng điểm) & \textbf{19/20} & 71/80 & \textbf{279/320}\\ \bottomrule
+\end{tabularx}
+\fine{Bốn seed chung là 2026, 1, 7 và 42. Nhóm dùng PyTorch 2.10 trên CPU để chấm. Bảng 16 seed đo độ ổn định, còn điểm theo Mục 4 dùng riêng seed 2026.}
+\gap
+\hd{Phân công của nhóm}
+{\footnotesize\begin{tabularx}{\linewidth}{@{}lY@{}}
+TV1 & Xử lý ảnh, gộp phần thưởng và kiểm thử môi trường.\\
+TV2 & Xây dựng mạng actor–critic, tích hợp vòng học và sửa lỗi bỏ sót va chạm khi huấn luyện.\\
+TV3 & Cài đặt GAE, kiểm thử ranh giới lượt và phân tích kết quả theo seed.\\
+TV4 & Cài đặt PPO, chạy đối chứng, huấn luyện và chấm lại 4-1, 7-1.\\
+\end{tabularx}}
+\vfill
+{\scriptsize \href{https://arxiv.org/abs/1707.06347}{Schulman và cộng sự (2017), PPO}, \href{https://arxiv.org/abs/1506.02438}{Schulman và cộng sự (2016), GAE} và \href{https://proceedings.mlr.press/v80/pardo18a.html}{Pardo và cộng sự (2018), Time Limits}.}
+\end{frame}
+\end{document}
