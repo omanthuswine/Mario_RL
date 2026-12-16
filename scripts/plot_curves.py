@@ -1,16 +1,20 @@
 """Vẽ đường cong học từ progress.csv và evals.csv của một hay nhiều lần chạy (mục 3, 4 của báo cáo).
 
-    python scripts/plot_curves.py runs/1-1/tv1-e0-s1
-    python scripts/plot_curves.py runs/1-1/tv1-e0-s1 runs/1-1/tv2-e1-s1 --labels "E0 γ=0,9" "E1 γ=0,99" \\
-        --out bao-cao/hinh/e0-e1.pdf
-    # các lần chạy cùng nhãn (ví dụ 2 seed) được gộp: đường trung bình, dải min-max
-    python scripts/plot_curves.py runs/1-1/tv1-e0-s1 runs/1-1/tv2-e0-s2 runs/1-1/tv2-e1-s1 runs/1-1/tv1-e1-s2 \\
-        --labels E0 E0 E1 E1 --smooth 5
-    # chỉ vẽ một số ô
-    python scripts/plot_curves.py runs/1-1/tv1-e0-s1 --panels flag eval_flag x_pos --cols 3
+Lệnh vẽ các hình trong báo cáo, chạy từ gốc gói nộp:
+    # Hình 1 (E0, 1-1): cả 8 ô
+    python scripts/plot_curves.py cac-lan-chay/e0-s1 --cols 4 --smooth 5 --out bao-cao/hinh/e0-1-1.png
+    # Hình 2 và 3 (B3 trên 4-1, lần chạy 7-1): 6 ô
+    python scripts/plot_curves.py cac-lan-chay/4-1-tv2-s2 --panels return x_pos flag entropy kl clipfrac \\
+        --cols 3 --smooth 5 --out bao-cao/hinh/b3-4-1.png
+    python scripts/plot_curves.py cac-lan-chay/7-1-tv4-s1 --panels return x_pos flag entropy kl clipfrac \\
+        --cols 3 --smooth 5 --out bao-cao/hinh/tv4-7-1.png
+    # Hình 4 (thí nghiệm gamma): các lần chạy cùng nhãn được gộp thành đường trung bình và dải min-max
+    python scripts/plot_curves.py nop-bai/ket-qua/1-1-e0 nop-bai/ket-qua/1-1-e0-s2 nop-bai/ket-qua/1-1-e1 \\
+        nop-bai/ket-qua/1-1-e1-s2 --labels E0 E0 E1 E1 --panels return x_pos flag entropy kl clipfrac \\
+        --cols 3 --smooth 5 --max-steps 1998848 \\
+        --title "E0 (gamma=0.9) vs E1 (gamma=0.99) | 1-1, 2 seeds (1 & 2)" --out bao-cao/hinh/e0-e1-2seed.png
 
-Mỗi ô là một đại lượng theo số bước, có trục y riêng. Đuôi tệp --out (.png, .pdf, .svg) quyết định định dạng;
-báo cáo LaTeX nên dùng .pdf (ảnh véc-tơ).
+Mỗi ô là một đại lượng theo số bước, có trục y riêng. Đuôi tệp --out (.png, .pdf, .svg) quyết định định dạng.
 """
 import argparse
 import csv

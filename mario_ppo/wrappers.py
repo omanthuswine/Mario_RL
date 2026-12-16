@@ -1,8 +1,8 @@
 """Wrapper Gymnasium cho mo-supermario-v0.
 
-Phần CÓ SẴN (không cần sửa): chuyển hành động, sửa lỗi của môi trường gốc, xuất phát ngẫu nhiên, ghi khung hình.
-Phần TODO: FrameSkip, GrayResize, ScalarizeReward. Có thể thêm wrapper riêng của nhóm ở cuối tệp
-(ví dụ cắt lượt khi Mario đứng yên, thưởng khi chạm cờ, ...) và bật chúng trong env.py.
+Phần có sẵn của đề: chuyển hành động, sửa lỗi của môi trường gốc, xuất phát ngẫu nhiên, ghi khung hình.
+Phần nhóm cài: FrameSkip, GrayResize, ScalarizeReward, và các wrapper mẹo huấn luyện ở cuối tệp
+(FlagBonus, NoProgressTruncation, StickyAction), bật trong env.py khi eval_mode=False.
 """
 import cv2
 import gymnasium as gym
@@ -116,7 +116,7 @@ class RecordFrames(gym.Wrapper):
 
 
 # ---------------------------------------------------------------------------------------------------------
-# TODO
+# Nhóm cài đặt (phần TODO của đề)
 # ---------------------------------------------------------------------------------------------------------
 
 class FrameSkip(gym.Wrapper):

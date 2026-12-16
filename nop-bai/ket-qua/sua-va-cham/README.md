@@ -1,10 +1,10 @@
 # Thí nghiệm TV2 về sửa va chạm trên 4-1 và 7-1
 
-**Phạm vi sử dụng trong bài nộp.** Nhóm chọn 4-1 của TV2. Kết quả 7-1 bên dưới chỉ dùng làm đối chứng lịch sử. Gói hiện tại dùng [7-1 của TV4 tại 9.998.336 bước](../7-1/README.md), đạt 19/20 với seed 2026 và 279/320 lượt trên game gốc.
+**Phạm vi sử dụng trong bài nộp.** Nhóm chọn 4-1 của TV2 (B3 trong báo cáo). Kết quả 7-1 bên dưới (7-1 VC trong báo cáo) chỉ dùng làm đối chứng. Gói hiện tại dùng [7-1 của TV4 tại 9.998.336 bước](../7-1/README.md), đạt 19/20 với seed 2026 và 279/320 lượt trên game gốc.
 
-[Tóm tắt của script TV2](tom-tat.txt) · [Cách huấn luyện](../../../ghi-chu/train-sua-va-cham.md)
+[Tóm tắt của script TV2](tom-tat.txt)
 
-Chạy `python scripts/train_qua_dem.py` theo bản TV2 `f8c489d` trên RTX 5090. PPO học 4-1 từ E0 rồi dùng checkpoint 4-1 seed 2 để học 7-1 seed 1. Cả hai chặng dùng `env.fix_collision: true` khi train.
+Chạy `python scripts/train_qua_dem.py` (cấu hình `configs/4-1-sua-va-cham.yaml` và `configs/7-1-sua-va-cham.yaml`) theo bản TV2 `f8c489d` trên RTX 5090. PPO học 4-1 từ E0 rồi dùng checkpoint 4-1 seed 2 để học 7-1 seed 1. Cả hai chặng dùng `env.fix_collision: true` khi train.
 
 | Màn và môi trường chấm | 2026 | 1 | 7 | 42 | Chạm cờ |
 |---|---:|---:|---:|---:|---:|

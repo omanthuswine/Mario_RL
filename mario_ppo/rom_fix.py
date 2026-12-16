@@ -2,7 +2,7 @@
 
 Thủ tục va chạm Mario - quái của game ($D853) mở đầu bằng LDA FrameCounter; LSR; BCS thoát, tức là chỉ xét
 ở khung hình chẵn. Mario và quái chạm nhau đúng một khung hình lẻ thì game bỏ qua, nên Mario đi xuyên
-Bullet Bill hoặc cây ăn thịt mà không chết. Bản sửa thay lệnh nhảy BCS bằng hai lệnh NOP để game xét mọi khung hình.
+kẻ địch (ví dụ cây ăn thịt ở 4-1 và 7-1) mà không chết. Bản sửa thay lệnh nhảy BCS bằng hai lệnh NOP để game xét mọi khung hình.
 
 Việc sửa làm trên bản sao tạm của tệp game đã cài, xóa ngay sau khi trình giả lập nạp xong.
 Không sửa thư viện và không đưa tệp game vào repo.

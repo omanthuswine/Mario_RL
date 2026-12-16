@@ -30,7 +30,7 @@ def test_probe_is_standalone_with_safe_rollout_budget(name):
     assert cfg.algo.total_steps % batch_size == 0
     assert batch_size % cfg.algo.num_minibatches == 0
     assert cfg.resume is None
-    # The TV1 training tricks are not available yet; no probe may silently depend on them.
+    # Các lần thăm dò chạy trước khi có mẹo huấn luyện; cấu hình phải tắt rõ mọi mẹo.
     assert cfg.env.flag_bonus == 0
     assert cfg.env.max_no_progress_steps == 0
     assert cfg.env.no_progress_as_terminal is False

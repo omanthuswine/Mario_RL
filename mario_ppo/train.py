@@ -1,4 +1,6 @@
-"""Vòng huấn luyện PPO (CÓ SẴN). Gọi các phần nhóm tự cài: make_env/wrappers, ActorCritic, compute_gae, ppo_update.
+"""Vòng huấn luyện PPO. Khung có sẵn của đề; nhóm thêm lịch giảm hệ số entropy, schedule_steps, init_from
+(học chuyển giao) và chế độ spawn trên Windows. Gọi các phần nhóm tự cài: make_env/wrappers, ActorCritic,
+compute_gae, ppo_update.
 
     python -m mario_ppo.train                                  # cấu hình mặc định configs/default.yaml
     python -m mario_ppo.train level=1-4 algo.total_steps=8000000 # ghi đè bất kỳ khóa nào

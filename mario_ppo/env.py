@@ -1,4 +1,5 @@
-"""Tạo môi trường mo-supermario-v0 đã tiền xử lý (CÓ SẴN; nhóm được thêm mẹo huấn luyện ở chỗ đánh dấu).
+"""Tạo môi trường mo-supermario-v0 đã tiền xử lý (khung có sẵn; nhóm thêm mẹo huấn luyện và tùy chọn sửa lỗi va chạm,
+tất cả chỉ bật khi eval_mode=False).
 
 Chuỗi wrapper (từ trong ra ngoài):
   môi trường gốc -> DeathPenaltyFix -> XPosWrapFix -> [RecordFrames] -> ButtonActions -> FrameSkip

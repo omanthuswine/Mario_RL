@@ -1,9 +1,9 @@
 # P2: thăm dò màn 1-2, học chuyển giao từ checkpoint E0 của chính nhóm.
 # Cấu hình đầy đủ vì --config thay hẳn default.yaml.
-# TẠM THỜI: chờ nhóm chốt/đóng băng E0; không coi đây là cấu hình tương đương E0.
-# Chưa có checkpoint E0: bắt buộc cung cấp init_from trên dòng lệnh trước khi chạy.
+# Thăm dò ban đầu, chạy trước khi nhóm chốt E0; không phải cấu hình tương đương E0.
+# Bắt buộc cung cấp init_from (checkpoint E0) trên dòng lệnh trước khi chạy.
 # Kiểm tra arch, actions và tiền xử lý khớp E0; ghi số bước E0 dùng để khởi tạo.
-# TV1 chưa có nhánh mẹo huấn luyện: mọi khóa mẹo đều tắt rõ ràng.
+# Chạy trước khi có các mẹo huấn luyện, nên mọi khóa mẹo đều tắt rõ ràng.
 # Ghi commit mã và cấu hình cùng kết quả nếu tái chạy.
 level: "1-2"
 seed: 1

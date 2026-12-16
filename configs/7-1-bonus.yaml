@@ -2,7 +2,9 @@
 # Học chuyển giao từ checkpoint E0 5M trên 1-1:
 #   python -m mario_ppo.train --config configs/7-1-bonus.yaml init_from=runs/1-1/e0-s1/checkpoints/step_004997120.pt
 # Lý do chọn 7-1: màn chạy-nhảy ngoài trời gần với 1-1 (thuận lợi cho chuyển giao),
-# tránh mê cung/thang máy lặp như 4-2. Ngân sách 4.997.120 bước (dưới trần 10M).
+# tránh mê cung/thang máy lặp như 4-2.
+# Đây là cấu hình chặng 1-2 (đến 4.997.120 bước). Checkpoint nộp học tiếp thêm hai chặng đến 9.998.336 bước
+# (chặng cuối gamma = 0.95), xem nop-bai/tai-tao.md, nop-bai/ppo/tai_luyen.py và cac-lan-chay/7-1-tv4-s1/config.yaml.
 level: "7-1"
 seed: 1
 device: auto
