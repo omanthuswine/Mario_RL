@@ -12,10 +12,10 @@ Seed 2026 có một lượt trượt. Lượt thứ ba bắt đầu với 0 NOOP
 
 ## Nhận diện tệp
 
-Tệp trong ZIP là `cac-lan-chay/7-1-tv4-s1/checkpoints/step_009998336.pt`. Bản đối chứng TV2 trùng tên tệp và số bước. Đối chiếu với [manifest](../../manifest.json) trước khi dùng.
+Tệp trong ZIP là `cac-lan-chay/7-1-tv4-s1/checkpoints/step_009998336.pt`. Bản đối chứng TV2 trùng tên tệp và số bước. Đối chiếu SHA-256 với `manifest.json` ở gốc ZIP trước khi dùng.
 
 ```text
 8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18
 ```
 
-Xem [cấu hình](config.yaml), [tiến trình PPO](progress.csv), [đánh giá nội bộ](evals.csv) và [hướng dẫn tái tạo](../../tai-tao.md).
+Xem [cấu hình](config.yaml), [tiến trình PPO](progress.csv), [đánh giá nội bộ](evals.csv) và hướng dẫn tái tạo `tai-tao.md` ở gốc ZIP.
