@@ -37,11 +37,15 @@ def compute_gae(rewards, values, terminated, truncated, final_values, last_value
         # Autoreset trả quan sát của lượt mới; lượt bị cắt phải dùng quan sát cuối.
         next_value = torch.where(cut, final_values[t], next_value)
         next_value = torch.where(terminal, torch.zeros_like(next_value), next_value)
+        # Sai số TD một bước: critic đoán sai bao nhiêu sau khi thấy phần thưởng thật r_t.
         delta = rewards[t] + gamma * next_value - values[t]
         # Cả kết thúc thật lẫn cắt ngắn đều chặn lợi thế của lượt kế tiếp.
         continuation = torch.where(terminal | cut, torch.zeros_like(next_advantage), next_advantage)
+        # A_t = tổng (gamma*lam)^k * delta_{t+k}. lam = 0 là TD một bước (ít phương sai, nhiều độ lệch),
+        # lam = 1 là Monte Carlo (không lệch, nhiều phương sai); nhóm dùng lam = 0,95.
         next_advantage = delta + gamma * lam * continuation
         advantages[t] = next_advantage
+    # Mục tiêu của critic là lợi tức lambda: A_t + V(S_t).
     return advantages, advantages + values
 
 
@@ -52,6 +56,9 @@ def clipped_policy_loss(ratio, advantages, clip):
     """
     objective = ratio * advantages
     clipped_objective = ratio.clamp(1 - clip, 1 + clip) * advantages
+    # min cho cận dưới bi quan: khi A > 0, lợi ích ngừng tăng khi ratio vượt 1 + clip; khi A < 0, ngừng
+    # khi ratio xuống dưới 1 - clip. Ngoài vùng đó gradient bằng 0 nên chính sách không bị đẩy xa thêm.
+    # Dấu trừ vì optimizer cực tiểu, còn PPO cần cực đại mục tiêu.
     return -torch.minimum(objective, clipped_objective).mean()
 
 
@@ -63,6 +70,8 @@ def value_loss(values, returns, old_values=None, clip=None):
     """
     error = (values - returns).square()
     if old_values is not None and clip is not None:
+        # Không cho dự đoán giá trị đổi quá clip so với lúc thu dữ liệu; lấy max để mất mát luôn bi quan.
+        # Chỉ chạy khi clip_vloss = true; ba lần chạy nộp đặt false, tức dùng MSE thường.
         clipped_values = old_values + (values - old_values).clamp(-clip, clip)
         error = torch.maximum(error, (clipped_values - returns).square())
     return error.mean()
@@ -76,6 +85,7 @@ def approx_kl_and_clipfrac(log_ratio, clip):
     """
     with torch.no_grad():
         ratio = log_ratio.exp()
+        # Ước lượng KL(cũ || mới) từ mẫu của chính sách cũ: luôn không âm, ít phương sai hơn mean(-log_ratio).
         approx_kl = ((ratio - 1) - log_ratio).mean()
         clipfrac = ((ratio - 1).abs() > clip).float().mean()
     return approx_kl.item(), clipfrac.item()
@@ -91,16 +101,21 @@ def ppo_loss(new_logp, entropy, values, batch, cfg):
       (unbiased=False). returns không đổi.
     Đầu ra: (loss tensor vô hướng, stats dict các float: policy_loss, value_loss, entropy, approx_kl, clipfrac).
     """
+    # Lợi thế, logp cũ, returns và giá trị cũ là hằng số khi lấy gradient; chỉ tham số hiện tại được học.
     advantages = batch["advantages"].detach()
     if cfg.norm_adv:
+        # Đưa lợi thế về trung bình 0, độ lệch chuẩn 1 để độ lớn bước cập nhật không phụ thuộc thang phần thưởng.
         advantages = (advantages - advantages.mean()) / (advantages.std(unbiased=False) + 1e-8)
 
+    # ratio = pi_mới(a|s) / pi_cũ(a|s), tính qua hiệu log cho ổn định số.
     log_ratio = new_logp - batch["old_logp"].detach()
     policy = clipped_policy_loss(log_ratio.exp(), advantages, cfg.clip_coef)
     critic = value_loss(values, batch["returns"].detach(),
                         old_values=batch["old_values"].detach() if cfg.clip_vloss else None,
                         clip=cfg.clip_coef if cfg.clip_vloss else None)
     mean_entropy = entropy.mean()
+    # Actor và critic dùng chung thân CNN nên gộp một mất mát. Trừ entropy: cực tiểu loss cũng là
+    # tăng entropy, giữ chính sách đủ ngẫu nhiên để còn khám phá; train.py giảm dần ent_coef theo lịch.
     loss = policy + cfg.vf_coef * critic - cfg.ent_coef * mean_entropy
     approx_kl, clipfrac = approx_kl_and_clipfrac(log_ratio, cfg.clip_coef)
     stats = {"policy_loss": policy.detach().item(), "value_loss": critic.detach().item(),
@@ -135,6 +150,7 @@ def ppo_update(model, optimizer, batch, cfg):
     totals = dict.fromkeys(("policy_loss", "value_loss", "entropy", "approx_kl", "clipfrac"), 0.0)
     updates = 0
     for _ in range(cfg.update_epochs):
+        # Xáo lại mỗi epoch để mini-batch không gồm các bước liên tiếp (tương quan mạnh) của cùng một lượt.
         indices = torch.randperm(batch_size, device=batch["obs"].device)
         epoch_kl = 0.0
         for minibatch_indices in indices.tensor_split(cfg.num_minibatches):
@@ -145,6 +161,7 @@ def ppo_update(model, optimizer, batch, cfg):
                                    values, minibatch, cfg)
             optimizer.zero_grad()
             loss.backward()
+            # Chặn chuẩn gradient để một mini-batch bất thường không làm hỏng chính sách trong một bước.
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)
             optimizer.step()
 

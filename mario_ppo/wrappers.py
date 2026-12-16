@@ -148,10 +148,12 @@ class FrameSkip(gym.Wrapper):
             prev_obs = obs
             obs, reward, terminated, truncated, info = self.env.step(action)
             r = np.asarray(reward, dtype=np.float32)
+            # Cộng phần thưởng mọi khung, không chỉ khung cuối, để không mất quãng đường đi được ở các khung giữa.
             total_reward = r.copy() if total_reward is None else total_reward + r
             if terminated or truncated:
                 break
         if prev_obs is not None:
+            # NES vẽ sprite xen kẽ giữa các khung; lấy max hai khung cuối để kẻ địch không biến mất khỏi ảnh.
             obs = np.maximum(prev_obs, obs)
         return obs, total_reward, terminated, truncated, info
 
@@ -171,6 +173,7 @@ class GrayResize(gym.ObservationWrapper):
 
     def observation(self, obs):
         gray = cv2.cvtColor(obs, cv2.COLOR_RGB2GRAY)
+        # INTER_AREA lấy trung bình vùng điểm ảnh khi thu nhỏ, ít răng cưa hơn nội suy tuyến tính.
         return cv2.resize(gray, (self.size, self.size), interpolation=cv2.INTER_AREA)
 
 
@@ -195,18 +198,22 @@ class ScalarizeReward(gym.Wrapper):
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
         vec = np.asarray(reward, dtype=np.float32)
+        # Giữ véc-tơ gốc để ghi log từng thành phần. Ba lần chạy nộp dùng w = [1, 1, 2, 0, 0]:
+        # thưởng tiến phải, phạt mất thời gian, phạt chết gấp đôi, bỏ qua xu và điểm hạ địch.
         info = dict(info, vector_reward=vec.copy())
         return obs, float(np.dot(self.weights, vec)), terminated, truncated, info
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Wrapper bổ sung của nhóm (tùy chọn) - thêm ở đây
+# Wrapper mẹo huấn luyện của nhóm (env.py chỉ bật khi eval_mode=False, không ảnh hưởng lúc chấm)
 # ---------------------------------------------------------------------------------------------------------
 
 class FlagBonus(gym.Wrapper):
     """Cộng thêm phần thưởng `bonus` (đơn vị sau trọng số) khi Mario chạm cờ (info['flag_get']).
 
     Vì đặt trước ScalarizeReward, cộng bonus / x_weight vào thành phần x_pos (chỉ số 0) của véc-tơ phần thưởng.
+    Lý do: véc-tơ phần thưởng gốc không có thành phần riêng cho việc chạm cờ, trong khi đề chấm theo tỉ lệ
+    chạm cờ. Ba lần chạy nộp dùng bonus = 5.
     """
 
     def __init__(self, env, bonus, x_weight=1.0):
@@ -227,8 +234,10 @@ class FlagBonus(gym.Wrapper):
 class NoProgressTruncation(gym.Wrapper):
     """Kết thúc sớm lượt nếu x_pos cực đại không tăng trong `max_steps` bước liên tiếp.
 
-    Mặc định trả truncated=True để GAE vẫn bootstrap giá trị cuối lượt (Pardo et al., 2018);
-    đặt as_terminal=True (thí nghiệm E3) để coi như kết thúc thật (terminated=True).
+    Lý do: lượt bị kẹt (ví dụ đứng trước ống) chỉ sinh dữ liệu vô ích cho tới khi hết giờ.
+    Mặc định trả truncated=True để GAE vẫn bootstrap giá trị cuối lượt (Pardo et al., 2018), vì Mario chưa
+    chết; as_terminal=True coi như kết thúc thật (terminated=True). Ba lần chạy nộp dùng max_steps = 150,
+    as_terminal=False.
     """
 
     def __init__(self, env, max_steps, as_terminal=False):
@@ -265,7 +274,10 @@ class NoProgressTruncation(gym.Wrapper):
 
 
 class StickyAction(gym.Wrapper):
-    """Với xác suất `sticky_prob`, lặp lại hành động của bước trước (Machado et al., 2018)."""
+    """Với xác suất `sticky_prob`, lặp lại hành động của bước trước (Machado et al., 2018).
+
+    Tùy chọn thêm ngẫu nhiên khi huấn luyện; ba lần chạy nộp đặt sticky_prob = 0 (tắt).
+    """
 
     def __init__(self, env, sticky_prob):
         super().__init__(env)
