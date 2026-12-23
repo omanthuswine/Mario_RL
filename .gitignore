@@ -31,3 +31,14 @@ bao-cao/*.xdv
 
 # Video quay bằng đồ họa gốc để xem và trình bày (không nộp)
 video-dep/
+
+# Tep phu LaTeX khi dich slide
+trinh-chieu/*.aux
+trinh-chieu/*.log
+trinh-chieu/*.nav
+trinh-chieu/*.out
+trinh-chieu/*.snm
+trinh-chieu/*.toc
+trinh-chieu/*.fls
+trinh-chieu/*.fdb_latexmk
+trinh-chieu/*.synctex.gz
