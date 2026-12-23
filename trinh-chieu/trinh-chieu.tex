@@ -75,7 +75,7 @@
 
 \note{Mở đầu bằng câu hỏi cùng một tác tử có qua màn khi phải chờ lâu hơn trước bước đầu tiên hay không.}
 
-% ===== SLIDE 2-8: BẢN ĐÃ NỘP TUẦN TRƯỚC, cho Quốc Anh, Trường, Đăng nói. Chỉ sửa khi có người trong nhóm yêu cầu. =====
+% ===== SLIDE 2-9: BẢN ĐÃ NỘP TUẦN TRƯỚC, cho Quốc Anh, Trường, Đăng nói. Chỉ sửa khi có người trong nhóm yêu cầu. =====
 % 23/12 sửa theo góp ý của nhóm: ghi rõ mỗi checkpoint học tiếp từ màn nào (slide 3, 6, 8), bỏ eval_mode=False (slide 6), bỏ slide demo app (Kiên đã chiếu video demo ngay đầu buổi).
 % (chỉ khác bản nộp: bỏ slide kết quả ba ảnh, và dòng phân công ghi đúng người huấn luyện)
 \section{Phần đã nộp}
@@ -236,7 +236,7 @@ Mở rộng 16 seed (320 lượt): 7-1 đạt \focus{279/320} lượt (87\%).
 \textbf{Xem video, không chỉ xem số:} video giúp phát hiện lỗi va chạm; học trên bản đã sửa cho B3 vượt màn trên cả hai phiên bản.
 \end{frame}
 
-% ===== SLIDE 9-13: PHẦN LÀM THÊM, Kiên nói. Bật lần lượt bốn video trước, rồi mỗi video một slide kể cách dạy, cuối cùng là bảng tổng kết.
+% ===== SLIDE 10-14: PHẦN LÀM THÊM, Kiên nói. Bật lần lượt bốn video trước, rồi mỗi video một slide kể cách dạy, cuối cùng là bảng tổng kết.
 % Slide dự phòng nằm ở tệp riêng, luôn đánh số từ 15 (đặt ở đầu du-phong.tex). =====
 \section{Phần làm thêm}
 \begin{frame}{Video 1, màn 1-1 ăn đồ, bắt sao: thả sát, lấy được thì lùi xa dần}
@@ -332,5 +332,17 @@ Thả ngay trên miệng ống, \focus{chui được thì lùi xa dần}. Học 
 \end{frame}
 
 % Slide dự phòng nằm ở du-phong.tex, chỉ ghép vào khi dịch du-phong-chay.tex.
-\ifdefined\coduphong\input{du-phong.tex}\fi
+\ifdefined\coduphong\input{du-phong.tex}
+% Dự phòng của Quốc Anh: chỉ mở khi bị hỏi wrapper nào bật lúc chấm.
+\begin{frame}{Dự phòng: wrapper nào bật khi học, wrapper nào bật khi chấm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\hd{Bật cả khi học và khi chấm}
+ButtonActions\\ FrameSkip\\ ScalarizeReward\\ GrayResize\\ FrameStack
+\column{.47\textwidth}
+\hd{Chỉ bật khi học}
+RandomNoopStart\\ StickyAction\\ FlagBonus (thưởng cờ)\\ NoProgressTruncation (cắt lượt)\\ NormalizeReward
+\end{columns}
+\end{frame}
+\fi
 \end{document}
