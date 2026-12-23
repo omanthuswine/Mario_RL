@@ -4,7 +4,7 @@ Nhóm 4 huấn luyện tác tử chỉ quan sát ảnh, dùng PPO để vượt 
 
 ## Gói nộp và demo
 
-[Gói nộp nhóm 4](nop-bai/output/nhom-4.zip) · [Báo cáo 8 trang](bao-cao/bao-cao.pdf) · [Slide 12 trang](trinh-chieu/trinh-chieu.pdf) · [Manifest](nop-bai/manifest.json) · [Hướng dẫn tái tạo](nop-bai/tai-tao.md)
+[Gói nộp nhóm 4](nop-bai/output/nhom-4.zip) · [Báo cáo 8 trang](bao-cao/bao-cao.pdf) · [Slide 13 trang](trinh-chieu/trinh-chieu.pdf) · [Manifest](nop-bai/manifest.json) · [Hướng dẫn tái tạo](nop-bai/tai-tao.md)
 
 | Màn | Checkpoint | Bước tác tử | Chạm cờ, seed 2026 |
 |---|---|---:|---:|
@@ -19,6 +19,19 @@ Nhóm chọn 4-1 cho Mục 3.3. Màn 7-1 cộng điểm cũng nằm dưới 10 t
 [App Windows x64 (ba màn)](nop-bai/output/Mario-Truc-Tiep-3-Man-Windows-x64.zip) dùng cùng ba checkpoint trong bảng. Giải nén vào thư mục mới, mở `Mario-Truc-Tiep.exe`, nhập `2026` rồi chọn màn để xem lượt đầu. Để trống ô seed để xem một lượt ngẫu nhiên. App đã kèm PyTorch 2.10.0 CPU.
 
 Để xem video có sẵn, giải nén gói nộp và mở `trinh-chieu/xem-video.html` để xem ba video. Chạy `python nop-bai/ppo/kiem_tra.py` từ gốc gói để kiểm tra SHA-256. Các bước [đóng gói và biên dịch tài liệu](nop-bai/README.md) dùng đường dẫn trong repo.
+
+## Phần mở rộng: dạy từng kỹ năng
+
+Ngoài ba checkpoint nộp, nhóm dạy thêm bốn chính sách biết ăn nấm, ăn hoa, ném lửa, bắt sao, đội ô, nhặt xu và chui hầm (Mục 6 của báo cáo). Hai chính sách 4-1 vượt trần 10 triệu bước của đề nên không dùng để chấm.
+
+| Chính sách | Triệu bước cộng dồn | Chạm cờ trên 160 lượt |
+|---|---:|---:|
+| 1-1, ăn vật phẩm và bắt sao | 17,04 | 153 |
+| 1-1, chui hầm | 6,00 | 160 |
+| 4-1, đội ô và nhặt xu | 14,26 | 152 |
+| 4-1, ăn nấm rồi chui hầm | 13,52 | 147 |
+
+[Cách dạy từng bài](tung-bai/README.md) · [Số liệu từng lượt](nop-bai/ket-qua/tung-bai/README.md). Checkpoint và video nằm trong `lam-them/` của gói nộp.
 
 ## Cài đặt
 
@@ -59,6 +72,8 @@ Khi huấn luyện lại bằng GPU, dùng phiên bản CUDA và PyTorch ghi tro
 | `mario_ppo/train.py` | Thu dữ liệu, huấn luyện, ghi số liệu và checkpoint |
 | `mario_ppo/evaluate.py` | Giao thức chấm điểm của đề |
 | `configs/` | Cấu hình mặc định và các lần chạy |
+| `mario_ppo/ky_nang.py`, `mario_ppo/khoi_dau/` | Điểm thưởng kỹ năng và chỗ thả Mario giữa màn, chỉ bật khi học (phần mở rộng) |
+| `tung-bai/`, `thu-sai/` | Lịch dạy từng bài, công cụ đếm và ghi đường tập (phần mở rộng) |
 | `tests/` | Bài kiểm tra của đề và của nhóm |
 
 ```bash

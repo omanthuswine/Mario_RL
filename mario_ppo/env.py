@@ -2,9 +2,9 @@
 tất cả chỉ bật khi eval_mode=False).
 
 Chuỗi wrapper (từ trong ra ngoài):
-  môi trường gốc -> DeathPenaltyFix -> XPosWrapFix -> [RecordFrames] -> ButtonActions -> FrameSkip
-  -> [mẹo huấn luyện của nhóm] -> [RandomNoopStart] -> ScalarizeReward -> GrayResize -> FrameStack
-  -> RecordEpisodeStatistics -> [NormalizeReward]
+  môi trường gốc -> DeathPenaltyFix -> XPosWrapFix -> [SkillBonus] -> [RecordFrames] -> ButtonActions -> FrameSkip
+  -> [RandomNoopStart] -> [mẹo của nhóm: StickyAction, FlagBonus, NoProgressTruncation] -> ScalarizeReward
+  -> GrayResize -> FrameStack -> RecordEpisodeStatistics -> [NormalizeReward]
 
 eval_mode=True (script đánh giá dùng): bỏ mẹo huấn luyện, bỏ NOOP ngẫu nhiên, bỏ chuẩn hóa phần thưởng.
 Phần quan sát (FrameSkip, GrayResize, FrameStack) phải GIỐNG HỆT khi huấn luyện, nếu không chính sách
@@ -33,7 +33,12 @@ def make_env(level="1-1", seed=None, actions="simple", frame_skip=4, frame_stack
              weights=DEFAULT_WEIGHTS, noop_max=0, normalize_reward=True, gamma=0.9, eval_mode=False,
              record_frames=False, **tricks):
     """`tricks`: các khóa bổ sung trong mục env của cấu hình, dành cho mẹo của nhóm (mặc định bỏ qua)."""
-    if not eval_mode and tricks.get("fix_collision", False):
+    # Sửa ROM phải áp dụng ngay lúc tạo môi trường gốc nên không đặt được trong khối `if not eval_mode:`
+    # bên dưới; điều kiện `not eval_mode` vẫn bảo đảm lúc chấm luôn dùng game gốc.
+    fix = tricks.get("fix_collision", False)
+    if fix == "half":  # nửa số môi trường (hạt giống lẻ) chạy game đã sửa, nửa kia chạy game gốc
+        fix = bool((seed or 0) % 2)
+    if not eval_mode and fix:
         from mario_ppo.rom_fix import fixed_collision
         with fixed_collision():  # huấn luyện trên game đã sửa lỗi bỏ sót va chạm, xem rom_fix.py
             env = mo.make("mo-supermario-v0", target=parse_level(level))
@@ -41,6 +46,10 @@ def make_env(level="1-1", seed=None, actions="simple", frame_skip=4, frame_stack
         env = mo.make("mo-supermario-v0", target=parse_level(level))
     env = DeathPenaltyFix(env)
     env = XPosWrapFix(env)
+    if not eval_mode and tricks.get("skill_bonus"):
+        from mario_ppo.ky_nang import SkillBonus
+        env = SkillBonus(env, dict(tricks["skill_bonus"]), x_weight=float(weights[0]),
+                         start_power=tricks.get("start_power"), start_replay=tricks.get("start_replay"), index=seed or 0)
     if record_frames:
         env = RecordFrames(env)
     env = ButtonActions(env, ACTION_SETS[actions])
@@ -61,6 +70,9 @@ def make_env(level="1-1", seed=None, actions="simple", frame_skip=4, frame_stack
     env = ScalarizeReward(env, weights)
     env = GrayResize(env, size=size)
     env = gym.wrappers.FrameStackObservation(env, frame_stack)
+    if not eval_mode and tricks.get("start_replay"):
+        from mario_ppo.ky_nang import PracticeHistory
+        env = PracticeHistory(env)  # lượt tập giữa màn: 4 ảnh đầu là ảnh thật, không phải một ảnh lặp 4 lần
     env = gym.wrappers.RecordEpisodeStatistics(env)  # lợi tức thô (chưa chuẩn hóa) trong info["episode"]
     if normalize_reward and not eval_mode:
         env = gym.wrappers.NormalizeReward(env, gamma=gamma)

@@ -11,6 +11,7 @@ Mỗi thư mục giữ cấu hình thực chạy, `progress.csv`, `evals.csv` v�
 | `4-1-b2/` | B2, checkpoint 4-1 đầu tiên trên game gốc | Bảng 6 (79/80 trên game gốc) |
 | `7-1/` | Checkpoint nộp 7-1; `eval-seeds-7-1.json` có mục `reference` cho mốc 6.995.968 bước | Bảng 7, Hình 5 |
 | `sua-va-cham/` | Đánh giá trên game đã sửa lỗi va chạm; B3 (4-1 nộp) và 7-1 VC | Bảng 6, Hình 5 |
+| `tung-bai/` | Phần mở rộng: 160 lượt cho từng bài và bốn chính sách cuối | Bảng 8 |
 
 Trong tên tệp và cấu hình, mã thành viên là TV1 Trần Quốc Anh, TV2 Nguyễn Công Kiên, TV3 Nguyễn Quý Hải Đăng, TV4 Nguyễn Thiên Trường. Báo cáo gọi các lần chạy theo tên thí nghiệm: E0, E1, B2, B3, 7-1 và 7-1 VC (bản 7-1 của TV2 trong `sua-va-cham/`).
 

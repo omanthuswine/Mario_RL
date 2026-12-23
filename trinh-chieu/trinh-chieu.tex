@@ -5,7 +5,8 @@
 \definecolor{accent}{HTML}{00736B}
 
 \usepackage{fontspec}
-\usepackage{amsmath,booktabs,tabularx,graphicx}
+\usepackage{amsmath,booktabs,tabularx,graphicx,tikz,colortbl}
+\usetikzlibrary{arrows.meta}
 \IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
   \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}}{\setsansfont{Latin Modern Sans}}}
 
@@ -54,33 +55,30 @@
 \newcommand{\linkSeven}{7-1}
 \newcommand{\linkFour}{\release{tv4-sua-va-cham-v1}{4-1 B3}}
 \newcommand{\linkOne}{\release{E0}{1-1 E0}}
+\tikzset{o/.style={draw=navy!45,fill=navy!6,rounded corners=.8mm,align=center,font=\scriptsize,inner sep=1mm},
+  mt/.style={-{Stealth[length=2mm]},navy!70,line width=.7pt}, cu/.style={font=\tiny,text=ink!75,align=center}}
+
+% ------------------------------------------------------------------------------------------------------
+% SỐ CỦA BỐN BẢN MỚI, chấm 160 ván trên game gốc (tung-bai/README.md). Có bản tốt hơn thì chỉ sửa ở đây.
+% m: 1-1 ăn đồ, diệt quái; h: 1-1 chui hầm; b: 4-1 đội ô, nhặt xu; g: 4-1 ăn nấm rồi chui hầm
+\newcommand{\mCo}{153}\newcommand{\mNam}{160}\newcommand{\mHoa}{159}\newcommand{\mLua}{152}\newcommand{\mSao}{153}
+\newcommand{\mQuai}{14,6}\newcommand{\mXu}{7,5}\newcommand{\mO}{8,5}\newcommand{\mGiay}{29,3}\newcommand{\mBuoc}{17,0}\newcommand{\mBuocBai}{4,26}\newcommand{\mTong}{17,04}
+\newcommand{\hCo}{160}\newcommand{\hHam}{160}\newcommand{\hQuai}{5,0}\newcommand{\hXu}{22,0}\newcommand{\hO}{3,0}\newcommand{\hGiay}{14,1}\newcommand{\hBuoc}{6,0}
+\newcommand{\bCo}{152}\newcommand{\bNam}{160}\newcommand{\bXu}{30,2}\newcommand{\bO}{8,8}\newcommand{\bGiay}{30,6}\newcommand{\bBuoc}{14,3}
+\newcommand{\gCo}{147}\newcommand{\gNam}{160}\newcommand{\gHam}{151}\newcommand{\gXu}{22,4}\newcommand{\gO}{4,0}\newcommand{\gGiay}{24,1}\newcommand{\gBuoc}{13,5}\newcommand{\gBuocBai}{2,25}
+% ------------------------------------------------------------------------------------------------------
+
 \begin{document}
 \begin{frame}
   \titlepage
 \end{frame}
 
 \note{Mở đầu bằng câu hỏi cùng một tác tử có qua màn khi phải chờ lâu hơn trước bước đầu tiên hay không.}
-\section{Bài toán}
-\begin{frame}{Cả ba màn đều vượt ngưỡng 16/20 ở seed 2026}
-\centering
-\begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\centering
-\includegraphics[height=31mm]{demo-1-1.png}\par\smallskip
-\textbf{1-1}\par{\small Màn cơ sở}
-\column{.31\textwidth}\centering
-\includegraphics[height=31mm]{demo-4-1.png}\par\smallskip
-\textbf{4-1}\par{\small Màn thưởng}
-\column{.31\textwidth}\centering
-\includegraphics[height=31mm]{demo-7-1.png}\par\smallskip
-\textbf{7-1}\par{\small Màn cộng điểm}
-\end{columns}
-\par\medskip
-\large 1-1 và 4-1 đạt \focus{20/20}. Màn 7-1 đạt \focus{19/20}.
-\fine{Ảnh minh họa từng màn. Kết quả tính trên game gốc với ba checkpoint nộp: E0, B3 và 7-1.}
-\note{Kết quả lấy từ JSON của từng màn ở seed 2026. Màn 7-1 dùng seed học 1, khởi tạo từ E0.}
-\end{frame}
 
-\section{Phương pháp}
+% ===== SLIDE 2-8: BẢN ĐÃ NỘP TUẦN TRƯỚC, cho Quốc Anh, Trường, Đăng nói. Chỉ sửa khi có người trong nhóm yêu cầu. =====
+% 23/12 sửa theo góp ý của nhóm: ghi rõ mỗi checkpoint học tiếp từ màn nào (slide 3, 6, 8), bỏ eval_mode=False (slide 6), bỏ slide demo app (Kiên đã chiếu video demo ngay đầu buổi).
+% (chỉ khác bản nộp: bỏ slide kết quả ba ảnh, và dòng phân công ghi đúng người huấn luyện)
+\section{Phần đã nộp}
 \begin{frame}{PPO học cách chọn nút từ ảnh màn hình}
 \begin{columns}[T,onlytextwidth]
 \column{.47\textwidth}
@@ -104,8 +102,6 @@ Tiến sang phải, phạt thời gian và phạt chết, $w=[1,1,2,0,0]$. Khi h
 \]
 \small Thêm mất mát giá trị ($c_v=0{,}25$) và thưởng entropy. $\epsilon=0{,}2$, $\lambda=0{,}95$, 4 epoch × 8 lô.
 \end{columns}
-\par\medskip
-\focus{146/146 kiểm thử đạt}, gồm 35 bài công khai của đề.
 \note{$\tilde A_t$ là lợi thế đã chuẩn hóa theo minibatch. $d_t=1$ khi lượt kết thúc thật hoặc bị cắt; lượt bị cắt vẫn dùng giá trị của quan sát cuối trong $\delta_t$, lượt kết thúc thật thì giá trị kế tiếp bằng 0.}
 \end{frame}
 
@@ -123,16 +119,16 @@ Ngưỡng cắt $\epsilon$ & 0,2\\
 Tốc độ học & $2{,}5\cdot10^{-4}\to0$\\
 Hệ số entropy & $0{,}01\to5\cdot10^{-4}$\\\bottomrule
 \end{tabularx}
-\column{.6\textwidth}
+\column{.61\textwidth}
 \hd{Ba checkpoint nộp}
-\small
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
 \begin{tabularx}{\linewidth}{@{}lYrrr@{}}
-\toprule Màn & Từ & Bước & Thời gian & Bước/s\\\midrule
-1-1 E0 & từ đầu & 4.997.120 & 3 giờ 21 phút & 415\\
-4-1 B3 & từ E0 & 4.997.120 & 1 giờ 3 phút & 1.315\\
-7-1 & từ E0 & 9.998.336 & 2 giờ 5 phút & 1.332\\\bottomrule
+\toprule Màn & Học tiếp từ & Số bước & Thời gian & Bước/s\\\midrule
+1-1 (E0) & (học từ đầu) & 4.997.120 & 3 giờ 21 phút & 415\\
+4-1 (B3) & \leavevmode\focus{màn 1-1 (E0)} & 4.997.120 & 1 giờ 3 phút & 1.315\\
+7-1 & \leavevmode\focus{màn 1-1 (E0)} & 9.998.336 & 2 giờ 5 phút & 1.332\\\bottomrule
 \end{tabularx}
-\fine{E0: Ryzen 7 7435HS + RTX 4050. B3 và 7-1: máy chủ RTX 5090. 7-1 học bốn chặng, tăng $\gamma$ lên 0,95 ở chặng cuối. Cả hai màn thêm đều dưới 10 triệu bước.}
+\fine{Màn 4-1 và 7-1 lấy checkpoint đã nộp của màn 1-1 rồi học tiếp. 7-1 học bốn chặng, tăng $\gamma$ lên 0,95 ở chặng cuối. Cả hai màn thêm đều dưới 10 triệu bước.}
 \end{columns}
 \end{frame}
 
@@ -165,7 +161,6 @@ E1, $\gamma=0{,}99$ & 133/160\\\bottomrule
 \note{Mỗi checkpoint chấm 20 lượt ở mỗi seed 2026, 1, 7, 42. Seed 2026: E0 20/20 và 19/20, E1 19/20 và 15/20.}
 \end{frame}
 
-\section{Lỗi va chạm và màn 4-1}
 \begin{frame}{Phát hiện lỗi va chạm của trò chơi, 4-1 đạt 80/80}
 \begin{columns}[T,onlytextwidth]
 \column{.5\textwidth}
@@ -174,24 +169,23 @@ E1, $\gamma=0{,}99$ & 133/160\\\bottomrule
 Trò chơi chỉ xét va chạm giữa Mario và kẻ địch ở khung hình chẵn. Mọi lần tiếp xúc chỉ rơi vào khung lẻ đều bị bỏ qua, nên checkpoint đầu tiên (B2) có lượt đi xuyên cây ăn thịt.
 \gap
 \hd{Cách xử lý}
-Nhóm sửa lỗi trên bản sao ROM và chỉ bật khi huấn luyện (\texttt{eval\_mode=False}). Đánh giá vẫn chạy trò chơi gốc theo đúng giao thức.
+Nhóm sửa lỗi trên bản sao ROM và chỉ bật khi huấn luyện. Đánh giá vẫn chạy trò chơi gốc theo đúng giao thức.
 \column{.45\textwidth}
 \hd{Chạm cờ trên 80 lượt}
 \small
 \renewcommand{\arraystretch}{1.3}
 \begin{tabularx}{\linewidth}{@{}Yrr@{}}
 \toprule Checkpoint 4-1 & Game gốc & Đã sửa\\\midrule
-B2 & 79/80 & 1/80\\
+B2 (bản đầu) & 79/80 & 1/80\\
 \textbf{B3 (nộp)} & \focus{80/80} & \focus{80/80}\\\bottomrule
 \end{tabularx}
 \fine{Bốn seed 2026, 1, 7, 42.}
 \end{columns}
 \par\bigskip
-\small B3 khởi tạo từ E0, học 5 triệu bước trên bản đã sửa và vượt màn trọn vẹn trên cả hai phiên bản.
+\small B3 học tiếp từ checkpoint màn 1-1, thêm 5 triệu bước trên bản đã sửa và vượt màn trọn vẹn trên cả hai phiên bản.
 \note{Lỗi nằm ở thủ tục kiểm tra va chạm của trò chơi, chỉ chạy ở khung chẵn. B3 dùng cấu hình của B2, seed 2.}
 \end{frame}
 
-\section{Phân tích thất bại}
 \begin{frame}{Lượt trượt hiếm và tập trung ở một điểm}
 \begin{columns}[c,onlytextwidth]
 \column{.6\textwidth}
@@ -209,43 +203,112 @@ Mở rộng 16 seed (320 lượt): 7-1 đạt \focus{279/320} lượt (87\%).
 \note{1-1 và 4-1: seed 2026, 1, 7, 42. 7-1 thêm bốn seed kiểm chứng 11, 23, 57, 101 không dùng khi chọn checkpoint.}
 \end{frame}
 
-\section{Demo}
-\begin{frame}{Demo trên app Windows}
-\hd{Kịch bản: lượt đầu tiên của seed 2026 ở cả ba màn}
-\renewcommand{\arraystretch}{1.35}
-\begin{tabularx}{0.9\linewidth}{@{}lYrrr@{}}
-\toprule Màn & Checkpoint & NOOP đầu lượt & Số bước & Kết quả\\\midrule
-1-1 & E0 & 26 & 272 & \textbf{\textcolor{accent}{Chạm cờ}}\\
-4-1 & B3 & 26 & 300 & \textbf{\textcolor{accent}{Chạm cờ}}\\
-7-1 & 7-1 & 26 & 252 & \textbf{\textcolor{accent}{Chạm cờ}}\\\bottomrule
-\end{tabularx}
+\begin{frame}{Kết luận}
+\hd{Điều nhóm rút ra}
+\textbf{Cả ba màn vượt ngưỡng:} 1-1 và 4-1 đạt 20/20, 7-1 đạt 19/20 ở seed 2026.
 \par\bigskip
-\small App dùng đúng ba checkpoint nộp; mỗi lần nhập seed, tác tử chơi lượt đầu tiên của seed đó. Dự phòng: video đánh giá trong \texttt{xem-video.html}.
-\note{Số liệu lấy từ JSON đánh giá theo Mục 4 (lượt 1 của seed 2026).}
+\textbf{Học chuyển giao:} khởi tạo từ checkpoint màn 1-1, màn 4-1 vượt 80\% chạm cờ khi học chỉ sau khoảng 0,8 triệu bước.
+\par\bigskip
+\textbf{Hệ số chiết khấu:} với phần thưởng tiến dày, $\gamma=0{,}9$ học nhanh và ổn định hơn $\gamma=0{,}99$ trong 2 triệu bước.
+\par\bigskip
+\textbf{Xem video, không chỉ xem số:} video giúp phát hiện lỗi va chạm; học trên bản đã sửa cho B3 vượt màn trên cả hai phiên bản.
 \end{frame}
 
-\begin{frame}{Kết luận}
-\begin{columns}[T,onlytextwidth]
-\column{.52\textwidth}
-\hd{Điều nhóm rút ra}
-\small
-\textbf{Cả ba màn vượt ngưỡng:} 1-1 và 4-1 đạt 20/20, 7-1 đạt 19/20 ở seed 2026.
-\gap
-\textbf{Học chuyển giao:} khởi tạo từ E0, 4-1 vượt 80\% chạm cờ khi học chỉ sau khoảng 0,8 triệu bước.
-\gap
-\textbf{Hệ số chiết khấu:} với phần thưởng tiến dày, $\gamma=0{,}9$ học nhanh và ổn định hơn $\gamma=0{,}99$ trong 2 triệu bước.
-\gap
-\textbf{Xem video, không chỉ xem số:} video giúp phát hiện lỗi va chạm; học trên bản đã sửa cho B3 vượt màn trên cả hai phiên bản.
-\column{.44\textwidth}
-\hd{Phân công}
-\small
-\textbf{Trần Quốc Anh} wrapper tiền xử lý, wrapper mẹo và kiểm thử.
-\gap
-\textbf{Nguyễn Công Kiên} điều phối, mạng Actor--Critic, học chuyển giao, huấn luyện E0, thí nghiệm hai seed, sửa lỗi va chạm, báo cáo.
-\gap
-\textbf{Nguyễn Quý Hải Đăng} GAE, đánh giá đa seed và phân bố vị trí.
-\gap
-\textbf{Nguyễn Thiên Trường} hàm mất mát PPO, thí nghiệm E1, huấn luyện B3 và 7-1, đóng gói.
+% ===== SLIDE 9-13: PHẦN LÀM THÊM, Kiên nói. Bật lần lượt bốn video trước, rồi mỗi video một slide kể cách dạy, cuối cùng là bảng tổng kết.
+% Slide dự phòng nằm ở tệp riêng, luôn đánh số từ 15 (đặt ở đầu du-phong.tex). =====
+\section{Phần làm thêm}
+\begin{frame}{Video 1, màn 1-1 ăn đồ, bắt sao: thả sát, lấy được thì lùi xa dần}
+\centering
+\includegraphics[width=.93\textwidth]{tha-lui.png}
+\par\vspace{3.4mm}
+\footnotesize
+\begin{columns}[t,onlytextwidth]
+\column{.5\textwidth}
+\hd{Thả sát, rồi lùi dần}
+Chỉ thưởng điểm mà luôn chơi từ đầu màn thì Mario không ăn được nấm lần nào. Nên \focus{thả sát cây nấm} cho dễ trúng, được 3 trong 4 lần thì lùi ra, về tới đầu màn. Hoa và ngôi sao cũng dạy như vậy.
+\column{.42\textwidth}
+\hd{Học món mới, ôn món cũ}
+\focus{Trộn} ván thả gần nấm, ván thả gần hoa và ván từ đầu màn. Nhờ vậy học hoa mà vẫn giữ được nấm.
 \end{columns}
 \end{frame}
+
+\begin{frame}{Video 2, màn 1-1 chui hầm: không thưởng việc chui, Mario tự tìm ra}
+\centering
+\includegraphics[width=.95\textwidth]{ham-1-1-dai.png}
+\par\vspace{3mm}
+\footnotesize
+\begin{columns}[t,onlytextwidth]
+\column{.225\textwidth}
+\hd{Cho nó đủ nút}
+Bộ 12 nút, có \focus{nút xuống}. Không có nút này thì không chui ống được.
+\column{.225\textwidth}
+\hd{Cho thấy cái lợi}
+Xu, quái, đồ ăn có điểm. Chui xong một lúc mới tới chỗ có xu, nên cho Mario \focus{tính cả điểm tới sau}.
+\column{.225\textwidth}
+\hd{Tự tìm ra}
+Lúc bấm loạn, tình cờ chui trúng 2/20 ván. Học 1 triệu bước: 16/20, mà chưa ván nào thả gần ống. 3 triệu bước: \focus{20/20}.
+\column{.225\textwidth}
+\hd{Vì sao chọn chui}
+Đo từ miệng ống tới hết ván: chui được 28,7 điểm, đi tiếp được 14,1. Chui \focus{lời gấp đôi}.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Video 3, màn 4-1 đội ô, nhặt xu: dạy như màn 1-1, tăng điểm mỗi ô}
+\centering
+\includegraphics[width=.95\textwidth]{doi-o-4-1-dai.png}
+\par\vspace{3mm}
+\footnotesize
+\begin{columns}[t,onlytextwidth]
+\column{.46\textwidth}
+\hd{Dạy như màn 1-1}
+Lấy mạng đã biết tới cờ ở màn 1-1 dạy tiếp. Nấm và ô ``?'' đều \focus{thả sát, lấy được thì lùi xa dần}.
+\column{.46\textwidth}
+\hd{Chỉ khác: tăng điểm mỗi ô}
+Dừng lại đội một ô thì điểm phía sau tới muộn hơn, mất khoảng 23 điểm. Mỗi ô 20 điểm thì Mario bỏ qua, \focus{50 điểm} thì chịu dừng.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Video 4, màn 4-1 chui hầm: dạy như màn 1-1, thưởng thêm việc chui}
+\centering
+\includegraphics[width=.95\textwidth]{ham-4-1-dai.png}
+\par\vspace{3mm}
+\footnotesize
+\begin{columns}[t,onlytextwidth]
+\column{.46\textwidth}
+\hd{Dạy như màn 1-1}
+Thả ngay trên miệng ống, \focus{chui được thì lùi xa dần}. Học 1,5 triệu bước là biết chui.
+\column{.46\textwidth}
+\hd{Chỉ khác: thưởng việc chui}
+Ở màn này chui chỉ hơn đi tiếp 4,5 điểm, ít quá nên không chờ nó tự tìm ra. Mở thêm nút xuống và thưởng \focus{20 điểm} mỗi lần chui.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Tổng kết: từng bài học bao nhiêu bước, được bao nhiêu ván}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{3mm}}Yrrrrrrrrrr@{}}
+\toprule Màn & Bài & Bước & Tổng bước & Cờ & Nấm & Hoa & Lửa & Sao & Xu & Ô ``?'' & Hầm\\\midrule
+1-1 & 1. tới cờ & 1,25 & 1,25 triệu & 150 & 0 & 0 & 0 & 0 & 0 & & 0\\
+ & 2. ăn nấm đầu màn & 2,76 & 4,02 triệu & 150 & \focus{150} & 0 & 0 & 0 & 0,8 & & 0\\
+ & 3. ăn hoa, có lửa & 2,50 & 6,52 triệu & 153 & 149 & \focus{141} & 123 & 0 & 0,6 & & 0\\
+ & 4. ném lửa, hạ quái & 1,00 & 7,52 triệu & 153 & 160 & 156 & \focus{147} & 0 & 0,8 & & 0\\
+ & 5. xu, đỉnh cờ & 0,75 & 8,27 triệu & 155 & 160 & 158 & 150 & 0 & \focus{2,8} & 4,8 & 0\\
+ & 6. đội ô ``?'' & 1,50 & 9,78 triệu & 145 & 156 & 149 & 124 & 0 & 6,8 & \focus{7,8} & 0\\
+ & 7. ô trên cao & 3,00 & 12,78 triệu & 157 & 160 & 158 & 151 & 4 & 7,7 & \focus{8,8} & 0\\
+\rowcolor{accent!12} & \textbf{8. bắt sao (video 1)} & \mBuocBai & \mTong{} triệu & \mCo & \mNam & \mHoa & \mLua & \focus{\mSao} & \mXu & \mO & 0\\
+\rowcolor{accent!12} & \textbf{Chui hầm, học riêng (video 2)} & 6,00 & 6,00 triệu & \hCo & 0 & 0 & 0 & 0 & \focus{\hXu} & \hO & \focus{\hHam}\\\midrule
+4-1 & 1. tới cờ & 3,00 & 4,26 triệu & 155 & 0 & & & & 2,4 & & 0\\
+ & 2. ăn nấm đầu màn & 3,01 & 7,27 triệu & 139 & \focus{158} & & & & 4,2 & & 0\\
+ & 3. xu, đỉnh cờ & 2,00 & 9,27 triệu & 154 & 159 & & & & \focus{14,8} & 5,0 & 0\\
+ & 4. đội ô ``?'' & 2,00 & 11,26 triệu & 151 & 159 & & & & 17,4 & \focus{6,8} & 0\\
+\rowcolor{accent!12} & \textbf{5a. đội thêm ô (video 3)} & 3,00 & 14,26 triệu & \bCo & \bNam & & & & \focus{\bXu} & \focus{\bO} & 0\\
+\rowcolor{accent!12} & \textbf{5b. chui hầm (video 4)} & \gBuocBai & 13,52 triệu & \gCo & \gNam & & & & \gXu & \gO & \focus{\gHam}\\\bottomrule
+\end{tabularx}
+\par\vspace{1mm}
+{\scriptsize\color{ink!86}Số ván trên 160; xu và ô là trung bình mỗi ván. 5a, 5b cùng học tiếp từ bài 4. Tổng bước của 4-1 gồm cả bài 1 ở 1-1. Từ bài 4 trở đi vượt trần 10 triệu bước của đề nên chỉ để tìm hiểu, không nộp.\par}
+\end{frame}
+
+% Slide dự phòng nằm ở du-phong.tex, chỉ ghép vào khi dịch du-phong-chay.tex.
+\ifdefined\coduphong\input{du-phong.tex}\fi
 \end{document}

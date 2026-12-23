@@ -18,7 +18,7 @@
   "results": [
     {
       "level": "4-1",
-      "checkpoint": "C:/Users/kienn/AppData/Local/Temp/claude/da27ac8e8dc9c01c/035c13ff-5551-477a-9e41-4cb41474ec8c/scratchpad/b2/cac-lan-chay/b2-s2/checkpoints/step_002998272.pt",
+      "checkpoint": "runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt",
       "global_step": 2998272,
       "seed": 2026,
       "episodes": 20,
@@ -95,7 +95,7 @@
     },
     {
       "level": "4-1",
-      "checkpoint": "C:/Users/kienn/AppData/Local/Temp/claude/da27ac8e8dc9c01c/035c13ff-5551-477a-9e41-4cb41474ec8c/scratchpad/b2/cac-lan-chay/b2-s2/checkpoints/step_002998272.pt",
+      "checkpoint": "runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt",
       "global_step": 2998272,
       "seed": 1,
       "episodes": 20,
@@ -172,7 +172,7 @@
     },
     {
       "level": "4-1",
-      "checkpoint": "C:/Users/kienn/AppData/Local/Temp/claude/da27ac8e8dc9c01c/035c13ff-5551-477a-9e41-4cb41474ec8c/scratchpad/b2/cac-lan-chay/b2-s2/checkpoints/step_002998272.pt",
+      "checkpoint": "runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt",
       "global_step": 2998272,
       "seed": 7,
       "episodes": 20,
@@ -249,7 +249,7 @@
     },
     {
       "level": "4-1",
-      "checkpoint": "C:/Users/kienn/AppData/Local/Temp/claude/da27ac8e8dc9c01c/035c13ff-5551-477a-9e41-4cb41474ec8c/scratchpad/b2/cac-lan-chay/b2-s2/checkpoints/step_002998272.pt",
+      "checkpoint": "runs/4-1/tv4-b2-s2/checkpoints/step_002998272.pt",
       "global_step": 2998272,
       "seed": 42,
       "episodes": 20,

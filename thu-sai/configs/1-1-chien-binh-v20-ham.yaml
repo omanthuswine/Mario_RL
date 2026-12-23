@@ -1,0 +1,84 @@
+# Bản 20 "hầm": học tiếp bt-s2 ở 3,5 triệu bước (đã xuống hầm lấy 19/19 xu, cờ 10/10, nhưng bỏ qua nấm đầu màn), dạy thêm: ăn nấm x = 336 trước khi xuống ống.
+# So với bt-s2 chỉ đổi: chỗ tập (nấm đầu màn; Mario to đi từ sau nấm tới ống), thưởng quái 4 -> 8, đội đồ 5 -> 12, chase 0,02 -> 0,06,
+# ăn nấm 20 -> 50, mất nấm -10 -> -15 (bốn số về nấm lấy của v16-san, bản ăn nấm 20/20), entropy đầu 0,02. Xu giữ 3 để hầm vẫn đáng xuống.
+# Cộng dồn: 3,5 + 2,5 = 6,0 triệu bước. Chỉ để demo thêm; KHÔNG thay checkpoint đã nộp.
+level: "1-1"
+seed: 2
+device: auto
+run_dir: runs/1-1/chien-binh-v20-ham-s2
+resume: null
+init_from: null
+torch_threads: 2
+checkpoint_every: 500_000
+eval_episodes: 5
+eval_max_steps: 3000
+video: true
+
+env:
+  actions: complex      # 12 nút: có trái + nhảy, đứng yên bấm B (ném lửa)
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [0.5, 1.0, 2.0, 0.0, 0.0]   # tiến độ 0,5 (E0: 1,0): chạy hết tốc lực được 0,2 mỗi bước
+  noop_max: 30
+  normalize_reward: true
+  flag_bonus: 20.0               # E0: 5. Giảm thưởng đường đi thì phải giữ lý do để về đích
+  max_no_progress_steps: 300     # E0: 150. Cho thời gian quay lại nhặt đồ
+  no_progress_as_terminal: true  # đứng lì quá 300 bước coi như thua: mất hết thưởng phía sau
+  sticky_prob: 0.0
+  skill_bonus:                   # đơn vị sau trọng số
+    coin: 3.0
+    stomp: 8.0
+    bump: 8.0
+    fire: 6.0
+    item: 12.0
+    chase: 0.06
+    power_up: 50.0
+    power_down: -15.0
+    back_free: 1       # đi lùi không bị trừ
+    flag_top: 10.0
+  start_power:
+    fire: 0.0
+    big: 0.0
+  start_replay:        # chỉ lúc huấn luyện
+    steps_per_frame: 4   # 16 môi trường / frame_skip 4
+    slots: 8
+    stages:
+      - until: 700_000     # dễ: nấm đang chui ra
+        p: 0.5
+        starts:
+          - {file: 1-1-nam336, upto: 1.0, frames: [162, 262]}
+          - {file: 1-1-hoathap-a, upto: 1.0, frames: [330, 540]}   # đã to: vẫn phải nhớ đường xuống ống
+      - until: 1_500_000   # phải tự đội ô nấm
+        p: 0.45
+        starts: &tu_doi
+          - {file: 1-1-nam336, upto: 1.0, frames: [60, 161]}
+          - {file: 1-1-nam336, upto: 1.0, frames: [110, 161]}
+          - {file: 1-1-hoathap-a, upto: 1.0, frames: [330, 540]}
+      - until: 2_000_000   # thưa dần; 0,5 triệu bước cuối luôn từ đầu màn
+        p: 0.2
+        starts: *tu_doi
+
+model:
+  arch: nature
+
+algo:
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 8
+  update_epochs: 4
+  total_steps: 2_498_560   # 610 đợt, học tiếp từ bt-s2 ở 3,5 triệu
+  schedule_steps: null
+  lr: 2.5e-4
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.97         # nhìn xa ~33 bước (E0: 0,9 ~ 10 bước); đội xong khoảng 15-30 bước mới ăn được nấm
+  gae_lambda: 0.95
+  clip_coef: 0.2
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.02
+  ent_coef_end: 0.0005
+  vf_coef: 0.25
+  max_grad_norm: 0.5
+  target_kl: null

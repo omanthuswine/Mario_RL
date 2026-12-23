@@ -1,0 +1,247 @@
+# Màn 4-1. Bài 1 học tiếp từ mạng đã đạt bài 1 của màn 1-1 (đã biết chạy, nhảy, tránh quái), không học lại từ số 0.
+# Cách đọc tệp và luật dừng: như man-1-1.yaml và đầu day.py.
+# Học trên game đã sửa lỗi bỏ sót va chạm (fix_collision) như bản nộp B3, vì mạng từng học được cách đi xuyên cây ăn thịt nhờ lỗi đó.
+# Chấm luôn trên game gốc. Quái của màn này chỉ có Lakitu, cầu gai và cây ăn thịt nên không có bài hạ quái.
+man: "4-1"
+# Tệp này là chuỗi bài của bản ĂN NẤM RỒI CHUI HẦM. Bản ĐỘI Ô, NHẶT XU đi chung tới hết bài 4, bài cuối nằm ở man-4-1-mat-dat.yaml.
+
+chung:
+  level: "4-1"
+  seed: 12
+  device: auto
+  run_dir: null
+  resume: null
+  init_from: null
+  torch_threads: 2
+  checkpoint_every: 250_000
+  eval_episodes: 0
+  eval_max_steps: 3000
+  video: false
+  env:
+    actions: simple
+    frame_skip: 4
+    frame_stack: 4
+    size: 84
+    weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+    noop_max: 30
+    normalize_reward: true
+    flag_bonus: 5.0
+    max_no_progress_steps: 150
+    no_progress_as_terminal: false
+    sticky_prob: 0.0
+    fix_collision: true
+    skill_bonus: {coin: 0.0}
+  model: {arch: nature}
+  algo:
+    num_envs: 16
+    num_steps: 256
+    num_minibatches: 8
+    update_epochs: 4
+    total_steps: 1_998_848
+    schedule_steps: null
+    lr: 2.5e-4
+    anneal_lr: true
+    adam_eps: 1e-5
+    gamma: 0.9
+    gae_lambda: 0.95
+    clip_coef: 0.2
+    clip_vloss: false
+    norm_adv: true
+    ent_coef: 0.01
+    ent_coef_end: 0.0005
+    vf_coef: 0.25
+    max_grad_norm: 0.5
+    target_kl: null
+
+bai:
+  - ma: bai-1-co
+    ten: tới cờ
+    tu: ../1-1/bai-1-co/dat.json
+    dat: {co: 18}
+    hoc:
+      algo: {total_steps: 2_498_560, schedule_steps: 4_997_120}
+
+  # Bài 1 hết trần 2,5 triệu bước mà cứ quanh 16/20 (lần cuối 18/20): lịch giảm lr trải tới 5 triệu bước nên lúc đó lr còn 1,25e-4,
+  # mạng vẫn đổi mạnh giữa hai lần chấm. Học tiếp từ đúng checkpoint cuối, lr và entropy giảm từ mức đang có về gần 0.
+  - ma: bai-1-tiep
+    ten: tới cờ, học chậm dần cho chắc
+    dat: {co: 18}
+    hoc:
+      algo: {total_steps: 749_568, schedule_steps: null, lr: 1.25e-4, ent_coef: 0.005, ent_coef_end: 0.0005}
+
+  - ma: bai-2-nam
+    ten: ăn nấm đầu màn (ô x = 400)
+    # Đoạn đầu (bai-2-nam-dau, 0,5 triệu bước): thả đúng lúc bật nhảy thì ăn 15/16, sớm hơn một nhịp, còn phải bấm lùi một cái, thì 0/16.
+    # Đoạn giữa (bai-2-nam-giua, 0,25 triệu bước) thêm near_block để bấm lùi về phía ô là có điểm ngay, vẫn kẹt ở đúng nhịp đó. Đo ra thì
+    # ở chỗ kẹt chỉ nút lùi dẫn tới ăn được nấm (ép bấm: 12/12), mà mạng bấm nó 1 phần 100 nghìn: học tới cờ xong nút này đã "chết", không
+    # bao giờ được thử. Đoạn sau (bai-2-nam-lui, 0,25 triệu bước) chia logit cho 3 (mạng bớt tự tin, thứ tự các nút không đổi) và cộng 1 cho nút lùi: ở chỗ kẹt nó được bấm
+    # 2-6%. Chép trọng số của nút đứng yên sang nút lùi thì không ăn thua (bai-2-nam.hong-3), vì ở chỗ kẹt nút đứng yên cũng gần 0.
+    # Kết quả: ăn nấm 0/20 lên 13/20 từ đầu màn, nhưng mạng bớt tự tin nên quên đường, tới cờ 17/20 xuống 3/20. Đoạn ôn (bai-2-nam-on, 1,0 triệu
+    # bước) giảm lượt tập nấm từ 90% xuống 30%: ăn nấm 20/20 nhưng tới cờ mới 12/20. (Giữ 90% thì tới cờ đứng yên ở 0,22-0,27.)
+    # Chỗ kẹt cuối: ăn nấm xong Mario TO ra, mà mạng chỉ quen nhảy hố lúc còn nhỏ. 10 lượt trượt trong 32 đều rơi ở 5 chỗ (x = 535, 1305,
+    # 2405, 2610, 2840-2900). Đoạn này bỏ tập nấm, cho nửa số lượt bắt đầu khi Mario đã to, ngay trước 5 chỗ đó (đường do chính mạng chạy).
+    tu: bai-2-nam-on/dat.json
+    dat: {nam_dau: 18, co: 17}
+    hoc:
+      env:
+        no_progress_as_terminal: true
+        skill_bonus:         # như bài 2 của màn 1-1
+          item: 5.0
+          near_block: 0.1
+          block_x: 400
+          block_lead: 14
+          chase: 0.06
+          power_up: 35.0
+          power_down: -6.0
+          back_free: 1
+          item_upto: 700     # KHÔNG trả điểm cho ô hoa x = 2368: ngay bên phải ô đó là hố, Mario chịu rơi hố để lấy điểm đội ô
+        start_replay:
+          steps_per_frame: 4
+          slots: 2             # mỗi chỗ tập có 2 khung thả
+          stages:
+            - until: 600_000
+              p: 0.5
+              starts:
+                - {file: 4-1-to-0, x_ranges: [[430, 505]]}
+                - {file: 4-1-to-0, x_ranges: [[1200, 1280]]}
+                - {file: 4-1-to-0, x_ranges: [[2300, 2380]]}
+                - {file: 4-1-to-0, x_ranges: [[2500, 2580]]}
+                - {file: 4-1-to-0, x_ranges: [[2720, 2800]]}
+                - {file: 4-1-to-10, x_ranges: [[430, 505]]}
+                - {file: 4-1-to-10, x_ranges: [[1200, 1280]]}
+                - {file: 4-1-to-10, x_ranges: [[2300, 2380]]}
+                - {file: 4-1-to-10, x_ranges: [[2500, 2580]]}
+                - {file: 4-1-to-10, x_ranges: [[2720, 2800]]}
+                - {file: 4-1-to-20, x_ranges: [[430, 505]]}
+                - {file: 4-1-to-20, x_ranges: [[1200, 1280]]}
+                - {file: 4-1-to-20, x_ranges: [[2300, 2380]]}
+                - {file: 4-1-to-20, x_ranges: [[2500, 2580]]}
+                - {file: 4-1-to-20, x_ranges: [[2720, 2800]]}
+      algo:
+        total_steps: 999_424     # bốn đoạn trước đã hết 2 triệu bước, trần của một bài: tìm ra lỗi rồi học tiếp từ checkpoint đang có
+        schedule_steps: null
+        lr: 2.5e-4
+        gamma: 0.97
+        ent_coef: 0.005
+        ent_coef_end: 0.0005
+
+  - ma: bai-3-xu
+    ten: nhặt xu, chạm đỉnh cờ
+    # Bản đạt bài 2 chấm rộng 160 ván: ăn nấm 158, tới cờ 139. Đoạn đầu (bai-3-xu-nho, 1,0 triệu bước) chỉ học trên game đã sửa va chạm: xu
+    # 4 lên 11 mỗi ván, nhưng tới cờ chỉ 41/80 trên game gốc trong khi 76/80 trên game đã sửa. Chơi song song hai bên cùng hạt giống thì giống
+    # hệt nhau tới đúng lúc chạm nấm: game gốc nhận chạm muộn một khung hình, mọi thứ sau đó lệch một nhịp, mà mạng chỉ quen một nhịp nên
+    # nhảy hụt hố. Đoạn này cho nửa số Mario tập trên game gốc, nửa trên game đã sửa, và luôn bắt đầu từ đầu màn.
+    tu: bai-3-xu-nho/dat.json
+    dat: {nam_dau: 17, co: 17}
+    tang: xu
+    hoc:
+      env:
+        fix_collision: half
+        skill_bonus: {coin: 3.0, flag_top: 3.0}
+        start_replay: null
+      algo: {total_steps: 999_424, lr: 2.0e-4}
+
+  # Bài 4 và 5 đưa tổng số bước của màn 4-1 QUÁ trần 10 triệu của đề cho màn tự chọn: chỉ để xem thêm, không nộp.
+  # Đoạn đầu (bai-ham-thu-truoc, 0,6 triệu bước) dạy đội ô và chui hầm CÙNG LÚC: hai việc giành nhau lượt tập và Mario quên đường. Tách làm hai bài,
+  # đội ô trước, hầm sau cùng.
+  - ma: bai-4-o
+    ten: đội ô "?", coi mọi thứ là mục tiêu như cờ (10 ô trước ống ở x = 2112)
+    # Một xu, một con quái, một ô, một lần chạm cờ đều 10 điểm. Lại gần ô chưa đội thì cộng, bỏ đi thì trừ đúng bằng đó, chết thì lấy lại hết.
+    # Đường tập (ghi_duong_o.py) ghi riêng cho game gốc và game đã sửa va chạm, vì ăn nấm xong hai game lệch nhau một khung hình.
+    tu: bai-3-xu/dat.json
+    dat: {o: 9, nam_dau: 17, co: 17}
+    tang: o
+    hoc:
+      init_logit_scale: 0.5   # mạng bớt tự tin để dám thử lại những nút đã bỏ
+      env:
+        flag_bonus: 10.0
+        skill_bonus:
+          coin: 10.0
+          stomp: 10.0
+          fire: 10.0
+          bump: 10.0
+          item: 5.0
+          star: 20.0
+          power_up: 35.0
+          flag_top: 5.0
+          near_block: 0.0    # box_near thay cho nó
+          box: 10.0
+          box_near: 0.05
+          box_high: 0.08
+          box_lead: 14
+          boxes: [[400, 3], [400, 7], [1024, 3], [1024, 7], [1056, 3], [1056, 7], [1440, 7], [1456, 7], [1472, 7], [1488, 7]]
+        start_replay:
+          steps_per_frame: 4
+          slots: 1
+          stages: null
+          auto:
+            until: 1_900_000
+            p: 0.5
+            p_done: 0.3
+            short: 0.8
+            adapt: true
+            per_env: 2
+            tracks:
+              - {file: 4-1-o-400-3-0, box: [400, 3], hi: 352, lo: 240, step: 4, fixed: false}
+              - {file: 4-1-o-400-3-14, box: [400, 3], hi: 392, lo: 252, step: 4, fixed: false}
+              - {file: 4-1-o-1024-3-0, box: [1024, 3], hi: 476, lo: 412, step: 4, fixed: false}
+              - {file: 4-1-o-1024-3-14, box: [1024, 3], hi: 532, lo: 464, step: 4, fixed: false}
+              - {file: 4-1-o-1024-7-0, box: [1024, 7], hi: 472, lo: 404, step: 4, fixed: false}
+              - {file: 4-1-o-1024-7-14, box: [1024, 7], hi: 544, lo: 456, step: 4, fixed: false}
+              - {file: 4-1-o-1056-7-0, box: [1056, 7], hi: 500, lo: 444, step: 4, fixed: false}
+              - {file: 4-1-o-1056-7-14, box: [1056, 7], hi: 552, lo: 484, step: 4, fixed: false}
+              - {file: 4-1-o-1456-7-0, box: [1456, 7], hi: 604, lo: 560, step: 4, fixed: false}
+              - {file: 4-1-o-1456-7-14, box: [1456, 7], hi: 656, lo: 616, step: 4, fixed: false}
+              - {file: 4-1-o-1472-7-0, box: [1472, 7], hi: 608, lo: 576, step: 4, fixed: false}
+              - {file: 4-1-o-1472-7-14, box: [1472, 7], hi: 664, lo: 648, step: 4, fixed: false}
+              - {file: 4-1-o-400-3-0-sua, box: [400, 3], hi: 296, lo: 188, step: 4, fixed: true}
+              - {file: 4-1-o-400-3-14-sua, box: [400, 3], hi: 348, lo: 252, step: 4, fixed: true}
+              - {file: 4-1-o-1024-3-0-sua, box: [1024, 3], hi: 492, lo: 436, step: 4, fixed: true}
+              - {file: 4-1-o-1024-3-14-sua, box: [1024, 3], hi: 564, lo: 504, step: 4, fixed: true}
+              - {file: 4-1-o-1024-7-0-sua, box: [1024, 7], hi: 464, lo: 412, step: 4, fixed: true}
+              - {file: 4-1-o-1024-7-14-sua, box: [1024, 7], hi: 516, lo: 464, step: 4, fixed: true}
+              - {file: 4-1-o-1056-7-0-sua, box: [1056, 7], hi: 472, lo: 416, step: 4, fixed: true}
+              - {file: 4-1-o-1056-7-14-sua, box: [1056, 7], hi: 540, lo: 472, step: 4, fixed: true}
+              - {file: 4-1-o-1456-7-0-sua, box: [1456, 7], hi: 600, lo: 572, step: 4, fixed: true}
+              - {file: 4-1-o-1456-7-14-sua, box: [1456, 7], hi: 656, lo: 608, step: 4, fixed: true}
+              - {file: 4-1-o-1472-7-0-sua, box: [1472, 7], hi: 608, lo: 580, step: 4, fixed: true}
+              - {file: 4-1-o-1472-7-14-sua, box: [1472, 7], hi: 664, lo: 648, step: 4, fixed: true}
+      algo: {total_steps: 1_998_848, lr: 2.0e-4, ent_coef: 0.005, ent_coef_end: 0.0005}
+
+  - ma: bai-5-ham
+    ten: chui ống xuống hầm nhặt xu
+    # Ống duy nhất chui được ở x = 2112, hầm có 18 xu, lên lại ở x = 2616 (bỏ qua các ô ở x = 2336-2448). Phải bấm nút xuống nên đổi sang bộ
+    # 12 nút: 5 nút thêm bắt đầu với điểm 0, cộng 1 cho nút xuống (10).
+    # Lần dạy đầu quên ăn nấm hẳn: nó bỏ ô nấm x = 400 để đội ô xu ngay phía trên, Mario nhỏ nên hay chết ở x = 1842. Bản này bỏ ô xu đó.
+    dat: {ham: 14, nam_dau: 17, co: 16}
+    tang: xu
+    hoc:
+      init_logit_scale: 0.7
+      init_action_bias: [10, 2.0]
+      env:
+        actions: complex
+        skill_bonus: {pipe: 20.0, pipe_at: 2120, boxes: [[400, 7], [1024, 3], [1024, 7], [1056, 3], [1056, 7], [1440, 7], [1456, 7], [1472, 7], [1488, 7]]}
+        start_replay:
+          auto:
+            until: 1_850_000
+            p: 0.4
+            per_env: 2
+            tracks:
+              - {file: 4-1-b5-ham-0a, goal: pipe, hi: 952, lo: 836, step: 4, fixed: false}
+              - {file: 4-1-b5-ham-0b, goal: pipe, hi: 956, lo: 848, step: 4, fixed: false}
+              - {file: 4-1-b5-ham-14a, goal: pipe, hi: 1012, lo: 920, step: 4, fixed: false}
+              - {file: 4-1-b5-ham-14b, goal: pipe, hi: 1012, lo: 904, step: 4, fixed: false}
+              - {file: 4-1-b5-ham-0a-sua, goal: pipe, hi: 1040, lo: 980, step: 4, fixed: true}
+              - {file: 4-1-b5-ham-0b-sua, goal: pipe, hi: 948, lo: 888, step: 4, fixed: true}
+              - {file: 4-1-b5-ham-14a-sua, goal: pipe, hi: 996, lo: 904, step: 4, fixed: true}
+              - {file: 4-1-b5-ham-14b-sua, goal: pipe, hi: 996, lo: 904, step: 4, fixed: true}
+      algo: {total_steps: 1_998_848, lr: 2.0e-4, ent_coef: 0.005, ent_coef_end: 0.0005}
+
+  - ma: chot
+    ten: chốt (không dạy gì mới, lr và độ ngẫu nhiên giảm về gần 0)
+    chot: true
+    hoc:
+      init_logit_scale: null
+      init_action_bias: null
+      env: {start_replay: null}
+      algo: {total_steps: 749_568, lr: 1.5e-4, ent_coef: 0.005, ent_coef_end: 0.0005}

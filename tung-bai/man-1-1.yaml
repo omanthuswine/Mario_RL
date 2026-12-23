@@ -1,0 +1,353 @@
+# Màn 1-1, học từ mạng trắng (trọng số ngẫu nhiên). Mỗi bài thêm MỘT kỹ năng, đạt thì dừng; luật dừng ở đầu day.py.
+# Bài sau kế thừa cấu hình bài trước, nên mục hoc chỉ ghi phần thêm.
+# Thưởng kỹ năng đọc bộ nhớ game để tính điểm khi HỌC. Lúc chấm tắt hết, mạng chỉ nhìn 4 ảnh xám.
+man: "1-1"
+# Bản ĂN ĐỒ, BẮT SAO dùng lượt chốt sau bài 8 (cộng dồn 17.035.264 bước). Bài 7 có lượt chốt riêng nhưng không dùng.
+# Bản CHUI HẦM của màn này không học theo bài, cấu hình ở thu-sai (bản v20-ham).
+# Hạt giống lúc chạy thật: bài 1 tới 7 là 7, bài 8 đoạn đầu 31, đoạn hai 41, đoạn ba và lượt chốt 51.
+
+chung:                    # đúng cấu hình E0 (configs/1-1-e0.yaml); day.py tự chấm nên tắt phần chấm trong lúc học
+  level: "1-1"
+  seed: 7
+  device: auto
+  run_dir: null           # day.py điền
+  resume: null
+  init_from: null         # day.py điền: checkpoint đạt của bài trước
+  torch_threads: 2
+  checkpoint_every: 250_000
+  eval_episodes: 0
+  eval_max_steps: 3000
+  video: false
+  env:
+    actions: simple       # 7 nút
+    frame_skip: 4
+    frame_stack: 4
+    size: 84
+    weights: [1.0, 1.0, 2.0, 0.0, 0.0]   # tiến độ, thời gian, chết, xu, điểm
+    noop_max: 30
+    normalize_reward: true
+    flag_bonus: 5.0
+    max_no_progress_steps: 150
+    no_progress_as_terminal: false
+    sticky_prob: 0.0
+    skill_bonus: {coin: 0.0}   # thưởng 0: chỉ để đếm Mario làm được gì
+  model: {arch: nature}
+  algo:
+    num_envs: 16
+    num_steps: 256
+    num_minibatches: 8
+    update_epochs: 4
+    total_steps: 1_998_848   # trần của một bài: 488 đợt x 4096 bước
+    schedule_steps: null     # lr và entropy giảm dần theo trần
+    lr: 2.5e-4
+    anneal_lr: true
+    adam_eps: 1e-5
+    gamma: 0.9
+    gae_lambda: 0.95
+    clip_coef: 0.2
+    clip_vloss: false
+    norm_adv: true
+    ent_coef: 0.01
+    ent_coef_end: 0.0005
+    vf_coef: 0.25
+    max_grad_norm: 0.5
+    target_kl: null
+
+bai:
+  - ma: bai-1-co
+    ten: tới cờ
+    dat: {co: 18}
+    hoc:
+      algo: {total_steps: 2_498_560, schedule_steps: 4_997_120}   # lịch giảm lr y như E0, chỉ khác là đạt thì dừng
+
+  - ma: bai-2-nam
+    ten: ăn nấm đầu màn (ô x = 336)
+    # Đoạn đầu (bai-2-nam-dau, 1,0 triệu bước) tập trên đường 1-1-hoathap-a, tìm bằng cách bấm ngẫu nhiên. Đường đó đi khác hẳn cách Mario
+    # chạy: Mario nhảy từ x = 198, giẫm nấm độc ở x = 318 rồi lao qua gầm ô, còn đường kia nhảy tại chỗ trước ô. Chỗ tập lùi tới chỗ hai
+    # cách đi tách nhau (khung 88-92) là kẹt, chơi từ đầu màn ăn 0/20. Đoạn này học tiếp từ đó nhưng tập trên đường CHÍNH MARIO chạy, chỉ
+    # thêm đoạn phanh lại và đội ô (ghi bằng tung-bai/ghi_duong.py).
+    # Đoạn giữa (bai-2-nam-giua, 0,5 triệu bước): thả đúng lúc bật nhảy thì ăn 11/16, nhưng sớm hơn một nhịp, còn phải bấm lùi một cái, thì
+    # chỉ 1/16. Bấm lùi mà cả chục bước sau mới có điểm thì khó học, nên đoạn sau (bai-2-nam-gan, 0,5 triệu bước) thêm near_block: có điểm
+    # ngay khi lại gần ô. Được thêm 8 nhịp rồi lại dừng ở khung 112: Mario đang bay tới ô với tốc độ tối đa, phải bấm lùi 3 nhịp liền mà
+    # mạng chỉ bấm nút đó 1-9%. Đoạn này cộng 2,5 vào logit nút lùi (6), và tính near_block theo chỗ Mario sẽ dừng (block_lead).
+    tu: bai-2-nam-gan/dat.json
+    dat: {nam_dau: 18, co: 17}
+    hoc:
+      init_action_bias: [6, 2.5]
+      env:
+        # Giữ nguyên điểm chạy của bài 1. Điểm ăn nấm chỉ vừa đủ để dừng lại là có lời (đứng trước ô: ăn được 18,8 điểm, chạy luôn 13,3
+        # điểm, tính cả gamma). Chạy dò với điểm 12 + 50 và điểm chạy 0,3: Mario quên đường về cờ, vì sau khi chuẩn hóa thưởng thì điểm
+        # chạy mỗi bước còn nhỏ hơn phần thưởng entropy, tức bấm bừa lại lời hơn chạy cho đúng.
+        no_progress_as_terminal: true
+        skill_bonus:
+          item: 5.0          # đội ô cho nấm chui ra
+          near_block: 0.1    # mỗi điểm ảnh lại gần ô nấm; chạy qua thì mất lại đúng bằng đó nên không cày được
+          block_x: 336
+          block_lead: 14     # đo từ chỗ Mario sẽ dừng (chạy hết cỡ thì phanh mất 14 khung), nên phanh sớm là có điểm ngay
+          chase: 0.06        # mỗi điểm ảnh lại gần nấm; ra xa bị trừ đúng bằng đó
+          power_up: 35.0     # ăn được (20 ở các đoạn trước; chạy đôi hai mức thì 35 qua được đoạn phanh sớm hơn)
+          power_down: -6.0   # bị quái chạm mất nấm
+          back_free: 1       # đi lùi không bị trừ
+          item_upto: 700     # chỉ trả điểm cho ô nấm đầu màn
+        start_replay:        # 70% số lượt tập từ chỗ sắp ăn được nấm; ăn được 3 trong 4 lượt thì mới lùi chỗ thả về đầu màn
+          steps_per_frame: 4
+          auto:
+            until: 1_000_000
+            p: 0.7
+            short: 0.8       # 80% lượt tập ăn xong là dừng để tập lại; 20% chơi nốt cả màn để quen chạy khi đã to
+            adapt: true      # chỗ dễ lùi nhanh, chỗ khó tự chia nhỏ
+            tracks:
+              - {file: 1-1-chay-0, hi: 148, lo: 4, step: 4}      # nhỏ nhất 1 lần bấm mỗi nấc; từ khung 148 trở đi đoạn giữa đã học xong
+              - {file: 1-1-chay-20, hi: 220, lo: 84, step: 4}    # như trên, khi đứng chờ 20 bước ở đầu màn
+      algo:
+        total_steps: 1_249_280   # ba đoạn trước đã hết 2 triệu bước, trần của một bài: dừng tìm lỗi rồi học tiếp từ checkpoint đang có
+        schedule_steps: null
+        gamma: 0.97          # đội ô xong 15-30 bước mới ăn được nấm; gamma 0,9 chỉ nhìn xa khoảng 10 bước
+        ent_coef: 0.01       # đã thử 0,02 cho dễ bỏ thói quen cũ: bấm loạn, tới cờ tụt từ 0,9 xuống 0,55 mà ăn nấm học chậm hơn
+        ent_coef_end: 0.0005
+
+  - ma: bai-3-hoa
+    ten: ăn hoa (ô x = 1248), Mario có lửa
+    tu: bai-3-hoa-nho/dat.json
+    dat: {hoa: 18, nam_dau: 17, co: 17}
+    hoc:
+      # Mario vốn đã tự đội trúng ô hoa khi chạy qua (gần như ván nào cũng trúng); phần phải học là phanh, quay lại, nhảy lên nóc gạch.
+      # Đoạn đầu (bai-3-hoa-lui, 0,75 triệu bước): ngay sau khi đội ô, mạng chạy tiếp với xác suất 0,99 trở lên nên nút lùi không được thử;
+      # nhân logit với 0,4 (init_logit_scale) để mạng bớt tự tin, 350 nghìn bước là cả bốn đường tập lùi tới lúc vừa ăn nấm xong.
+      # Nhưng chơi từ đầu màn thì QUÊN ăn nấm (19/20 xuống 0/20): đoạn đó tắt mất near_block, thứ dạy Mario phanh trước ô nấm, và 90% lượt
+      # là tập hoa, bắt đầu khi đã ăn nấm rồi. Ở chỗ phải phanh, nút lùi từ 1,0 rơi xuống dưới 0,01.
+      # Đoạn hai (bai-3-hoa-nho, 1,0 triệu bước): giữ near_block, cộng lại cho nút lùi như bài 2 (init_action_bias [6, 2.5]), tập xen cả nấm
+      # đầu màn lẫn hoa (đường 1-1-chay-0/20, 1-1-hoa-cho-0/10/20/30, p 0,6). Từ 0/20 lên nấm 20/20, hoa 19/20, hạ quái bằng lửa 18/20.
+      # Chấm rộng 80 ván thì mới 70, 67, tới cờ 72. Xem lại 18 ván hỏng: 10 ván đội được ô mà hụt nấm; 5 ván ăn hoa hoặc giẫm quái xong thì rơi
+      # xuống sát hố x = 1376 theo kiểu chưa gặp bao giờ, không kịp nhảy (90% lượt tập dừng ngay khi ăn xong nên không ai dạy đoạn sau).
+      # Đoạn này như cách chữa ở 4-1: nửa số lượt bắt đầu ngay trước ba chỗ hay hỏng, trên đường do chính mạng chạy, kể cả ba lượt đã rơi hố.
+      init_action_bias: null   # chỉ làm một lần ở đầu đoạn hai
+      env:
+        actions: complex     # mở thêm 5 nút, vì cần trái + nhảy để nhảy ngược lên nóc gạch; 7 nút cũ giữ nguyên trọng số
+        skill_bonus:
+          item_upto: 1500
+          chase: 0.1         # mỗi điểm ảnh lại gần hoa, tính theo chỗ Mario sẽ dừng; bỏ đi thì được trả lại phần đã trừ, để không né ô
+          chase_lead: 14
+          chase_refund: 1
+        start_replay:
+          slots: 3
+          auto: null
+          stages:
+            - until: 450_000
+              p: 0.5
+              starts: &cho_hay_hong
+                # trước ô nấm đầu màn
+                - {file: 1-1-lua-0, x_ranges: [[270, 345]], frames: [0, 420]}
+                - {file: 1-1-lua-12, x_ranges: [[270, 345]], frames: [0, 420]}
+                - {file: 1-1-lua-19, x_ranges: [[270, 345]], frames: [0, 420]}
+                - {file: 1-1-lua-26, x_ranges: [[270, 345]], frames: [0, 420]}
+                # ăn hoa xong, trước hố x = 1376
+                - {file: 1-1-ho-26a, x_ranges: [[1290, 1350]], upto: 1.0}
+                - {file: 1-1-ho-26b, x_ranges: [[1290, 1350]], upto: 1.0}
+                - {file: 1-1-ho-5, x_ranges: [[1290, 1350]], upto: 1.0}
+                - {file: 1-1-lua-0, x_ranges: [[1290, 1350]]}
+                - {file: 1-1-lua-5, x_ranges: [[1290, 1350]]}
+                - {file: 1-1-lua-12, x_ranges: [[1290, 1350]]}
+                - {file: 1-1-lua-13, x_ranges: [[1290, 1350]]}
+                - {file: 1-1-lua-26, x_ranges: [[1290, 1350]]}
+                # trước hố cuối x = 2448
+                - {file: 1-1-lua-5, x_ranges: [[2380, 2440]]}
+                - {file: 1-1-lua-13, x_ranges: [[2380, 2440]]}
+                - {file: 1-1-lua-19, x_ranges: [[2380, 2440]]}
+      algo: {total_steps: 749_568, lr: 2.0e-4, ent_coef: 0.005, ent_coef_end: 0.0005}
+
+  - ma: bai-4-lua
+    ten: ném lửa, hạ quái
+    dat: {lua: 18, hoa: 17, co: 17}
+    tang: quai
+    hoc:
+      env:
+        skill_bonus: {fire: 4.0, stomp: 2.0, bump: 2.0}
+        start_replay:        # 30% số lượt vẫn ôn ba chỗ hay hỏng của bài 3
+          stages:
+            - {until: 700_000, p: 0.3, starts: *cho_hay_hong}
+      algo: {total_steps: 999_424}
+
+  - ma: bai-5-xu
+    ten: nhặt xu, đội ô trên cao, chạm đỉnh cờ
+    dat: {lua: 17, hoa: 17, co: 17}
+    tang: xu
+    hoc:
+      env:
+        skill_bonus: {coin: 3.0, star: 5.0, flag_top: 3.0, item_upto: null, surface_only: 1}
+        start_replay: null
+
+  - ma: bai-6-o
+    ten: coi mọi thứ trên màn là mục tiêu như cờ (đội ô "?", xu, sao, quái)
+    # Bài 5 chỉ ăn ô tiện đường (gần 5 trên 13 ô): dừng 20 nhịp để đội một ô mất chừng 6 điểm chạy (gamma 0,97) mà xu chỉ cho 3 điểm.
+    # Bài này mỗi việc đáng đúng bằng chạm cờ: một xu, một con quái, một ô, một lần chạm cờ đều 10 điểm. Lại gần ô chưa đội thì cộng, bỏ đi
+    # thì trừ đúng bằng đó, chết thì lấy lại hết. Đường tập cho 8 ô đang bị bỏ và ô sao ghi bằng ghi_duong_o.py, bắt đầu sát lúc làm được
+    # rồi lùi dần về chỗ Mario vẫn chạy qua.
+    # Đoạn đầu (bai-6-o.hong-1, 0,8 triệu bước) dừng sớm: môi trường nào cũng tập cả 16 đường nên mỗi đường được quá ít lượt (mới lùi 3-7 nấc),
+    # có 3 đường phải bấm nút mà mạng chọn 1 phần triệu, và xu chỉ 3 điểm, quái 2-4 điểm trong khi cờ 5 điểm. Đoạn này mỗi môi trường tập 2 đường.
+    tu: bai-5-xu/dat.json
+    dat: {o: 9, co: 17, nam_dau: 17, hoa: 17, lua: 16}
+    tang: o
+    hoc:
+      init_logit_scale: 0.35   # mạng bớt tự tin để dám thử lại những nút đã bỏ
+      env:
+        flag_bonus: 5.0
+        skill_bonus:
+          coin: 5.0
+          stomp: 5.0
+          fire: 5.0
+          bump: 5.0
+          item: 5.0
+          star: 20.0
+          power_up: 35.0
+          flag_top: 5.0
+          near_block: 0.0    # box_near thay cho nó
+          box: 10.0
+          box_near: 0.05     # mỗi điểm ảnh, cho từng ô chưa đội trong vòng 96 điểm ảnh
+          box_high: 0.08     # ô trên cao: mỗi điểm ảnh leo lên khi đang ở dưới ô
+          box_lead: 14
+          boxes: [[256, 7], [336, 7], [352, 3], [368, 7], [1248, 7], [1504, 3], [1616, 7], [1696, 7], [1744, 7], [1744, 3], [1792, 7], [2064, 3], [2080, 3], [2720, 7]]
+        start_replay:
+          steps_per_frame: 4
+          slots: 1
+          stages: null
+          auto:
+            until: 1_900_000
+            p: 0.5
+            p_done: 0.3
+            short: 0.8
+            adapt: true
+            per_env: 2
+            tracks:
+              - {file: 1-1-o-256-7-0, box: [256, 7], hi: 96, lo: 48, step: 4}
+              - {file: 1-1-o-256-7-14, box: [256, 7], hi: 132, lo: 96, step: 4}
+              - {file: 1-1-o-352-3-0, box: [352, 3], hi: 388, lo: 284, step: 4}
+              - {file: 1-1-o-352-3-14, box: [352, 3], hi: 464, lo: 352, step: 4}
+              - {file: 1-1-o-368-7-0, box: [368, 7], hi: 372, lo: 240, step: 4}
+              - {file: 1-1-o-368-7-14, box: [368, 7], hi: 428, lo: 340, step: 4}
+              - {file: 1-1-o-1504-3-0, box: [1504, 3], hi: 836, lo: 792, step: 4}
+              - {file: 1-1-o-1504-3-14, box: [1504, 3], hi: 924, lo: 856, step: 4}
+              - {file: 1-1-sao-0, goal: star, hi: 956, lo: 804, step: 4}
+              - {file: 1-1-sao-14, goal: star, hi: 984, lo: 872, step: 4}
+              - {file: 1-1-o-1696-7-0, box: [1696, 7], hi: 880, lo: 840, step: 4}
+              - {file: 1-1-o-1696-7-14, box: [1696, 7], hi: 944, lo: 920, step: 4}
+              - {file: 1-1-o-1744-3-0, box: [1744, 3], hi: 976, lo: 908, step: 4}
+              - {file: 1-1-o-1744-3-14, box: [1744, 3], hi: 1004, lo: 924, step: 4}
+              - {file: 1-1-o-2064-3-0, box: [2064, 3], hi: 1016, lo: 948, step: 4}
+              - {file: 1-1-o-2064-3-14, box: [2064, 3], hi: 1096, lo: 1032, step: 4}
+              - {file: 1-1-o-2080-3-0, box: [2080, 3], hi: 1028, lo: 952, step: 4}
+              - {file: 1-1-o-2080-3-14, box: [2080, 3], hi: 1072, lo: 1016, step: 4}
+      algo: {total_steps: 1_998_848, lr: 2.0e-4, ent_coef: 0.005, ent_coef_end: 0.0005}
+
+  - ma: bai-7-sao
+    ten: bắt sao và 4 ô "?" còn thiếu
+    # Ở các đường tập còn kẹt của bài 6, thả sát đích Mario vẫn 0/12: mạng gần như không bao giờ bấm nút cần, mà đường mẫu lại ghi theo mạng bài 5.
+    # Bài này ghi lại đường theo mạng bài 6, thả sát thêm một nhịp, giữ mạng bấm thử nhiều hơn (entropy 0,01), sao đáng bằng nấm.
+    dat: {o: 11, sao: 10, co: 17, nam_dau: 17, hoa: 17, lua: 16}
+    tang: o
+    hoc:
+      init_logit_scale: 0.4
+      env:
+        skill_bonus: {star: 35.0}
+        start_replay:
+          auto:
+            until: 2_800_000
+            tracks:
+              - {file: 1-1-o-256-7-0, box: [256, 7], hi: 104, lo: 48, step: 4}
+              - {file: 1-1-o-256-7-14, box: [256, 7], hi: 136, lo: 96, step: 4}
+              - {file: 1-1-b7-352-3-0, box: [352, 3], hi: 404, lo: 252, step: 4}
+              - {file: 1-1-b7-352-3-14, box: [352, 3], hi: 460, lo: 308, step: 4}
+              - {file: 1-1-b7-1504-3-0, box: [1504, 3], hi: 872, lo: 800, step: 4}
+              - {file: 1-1-b7-1504-3-14, box: [1504, 3], hi: 912, lo: 848, step: 4}
+              - {file: 1-1-b7-1744-3-0a, box: [1744, 3], hi: 1008, lo: 948, step: 4}
+              - {file: 1-1-b7-1744-3-0b, box: [1744, 3], hi: 1148, lo: 1072, step: 4}
+              - {file: 1-1-b7-sao-14a, goal: star, hi: 1028, lo: 920, step: 4}
+              - {file: 1-1-b7-sao-14b, goal: star, hi: 976, lo: 908, step: 4}
+              - {file: 1-1-b7-sao-0, goal: star, hi: 1036, lo: 932, step: 4}
+      algo: {total_steps: 2_998_272, lr: 2.0e-4, ent_coef: 0.01, ent_coef_end: 0.0005}
+
+  - ma: bai-8-sao
+    ten: bắt sao, đoạn đầu
+    # Bài 7: 156/160 ván đội được gạch sao nhưng chỉ 4 ván bắt được. Sao mất khoảng 1 giây chui lên tại chỗ, Mario thì chạy hết tốc lực nên lúc sao bắt đầu đi
+    # đã cách 170 điểm ảnh. Đứng chờ mất chừng 25 nhịp: với gamma 0,97 mọi thứ phía sau (quái, ô, cờ) chỉ còn 47%, nên bỏ sao là đúng theo luật thưởng cũ.
+    # Vì vậy sao lên 100 điểm, gamma lên 0,99 (còn 78%), lại gần sao được cộng gấp ba, và tập ở 8 thời điểm xuất phát khác nhau (bài 7 chỉ tập 2).
+    # Đoạn này đoán nhầm nút: cộng cho nút lùi (6). Dừng tay ở 1.503.232 bước, bản đó học tiếp ở bai-9-sao.
+    dat: {sao: 14, co: 17, nam_dau: 17, hoa: 17, lua: 16}
+    tang: sao
+    hoc:
+      init_logit_scale: 0.4
+      init_action_bias: [6, 3.0]
+      env:
+        skill_bonus: {star: 100.0, chase: 0.3}
+        start_replay:
+          auto:
+            until: 2_750_000
+            tracks:
+              - {file: 1-1-b8-sao-0, goal: star, hi: 944, lo: 836, step: 4}
+              - {file: 1-1-b8-sao-4, goal: star, hi: 1060, lo: 872, step: 4}
+              - {file: 1-1-b8-sao-8, goal: star, hi: 952, lo: 868, step: 4}
+              - {file: 1-1-b8-sao-12, goal: star, hi: 992, lo: 884, step: 4}
+              - {file: 1-1-b8-sao-16, goal: star, hi: 1164, lo: 1020, step: 4}
+              - {file: 1-1-b8-sao-20, goal: star, hi: 992, lo: 904, step: 4}
+              - {file: 1-1-b8-sao-24, goal: star, hi: 1040, lo: 932, step: 4}
+              - {file: 1-1-b8-sao-28, goal: star, hi: 1156, lo: 968, step: 4}
+      algo: {total_steps: 2_998_272, gamma: 0.99, lr: 2.0e-4, ent_coef: 0.01, ent_coef_end: 0.0005}
+
+  - ma: bai-9-sao
+    ten: bắt sao, đoạn hai
+    # Tìm ra nút đúng bằng cách thả Mario ở từng khung hình rồi ép từng nút. Kẹt ở đúng một nhịp, lúc vừa đội gạch xong và chân chạm đất: năm nút có nhảy đều bắt
+    # được 7-11/12, bảy nút không nhảy đều 0/12, mà mạng bấm nhảy dưới 0,5%. Đoạn này cộng cho nút nhảy (5). Dùng bản 1.503.232 bước: sao 51/160 ván.
+    dat: {sao: 14, co: 17, nam_dau: 17, hoa: 17, lua: 16}
+    tang: sao
+    hoc:
+      init_logit_scale: 0.4
+      init_action_bias: [5, 3.0]
+      env:
+        skill_bonus: {star: 100.0, chase: 0.3}
+        start_replay:
+          auto:
+            until: 1_800_000
+            tracks:
+              - {file: 1-1-b8-sao-0, goal: star, hi: 944, lo: 836, step: 4}
+              - {file: 1-1-b8-sao-4, goal: star, hi: 1060, lo: 872, step: 4}
+              - {file: 1-1-b8-sao-8, goal: star, hi: 952, lo: 868, step: 4}
+              - {file: 1-1-b8-sao-12, goal: star, hi: 992, lo: 884, step: 4}
+              - {file: 1-1-b8-sao-16, goal: star, hi: 1164, lo: 1020, step: 4}
+              - {file: 1-1-b8-sao-20, goal: star, hi: 992, lo: 904, step: 4}
+              - {file: 1-1-b8-sao-24, goal: star, hi: 1040, lo: 932, step: 4}
+              - {file: 1-1-b8-sao-28, goal: star, hi: 1156, lo: 968, step: 4}
+      algo: {total_steps: 1_998_848, gamma: 0.99, lr: 2.0e-4, ent_coef: 0.01, ent_coef_end: 0.0005}
+
+  - ma: bai-10-sao
+    ten: bắt sao, đoạn ba
+    # Vẫn kẹt đúng nhịp đó: mạng bấm nút lên (vô dụng) 99%, nút nhảy 0,3%, mà bấm nhảy là 12/12 ván. Đoạn này không làm mạng bớt tự tin nữa, chỉ nâng số của
+    # nút nhảy. Lượt chốt học tiếp từ bản 503.808 bước, xong thì sao 153/160 ván. Chạy lại với hạt giống 52, cộng 5,5: sao 155; hạt giống 53, trừ 7 ở nút lên (11): cũng 155.
+    dat: {sao: 14, co: 17, nam_dau: 17, hoa: 17, lua: 16}
+    tang: sao
+    hoc:
+      init_logit_scale: null
+      init_action_bias: [5, 4.0]
+      env:
+        skill_bonus: {star: 100.0, chase: 0.3}
+        start_replay:
+          auto:
+            until: 2_750_000
+            tracks:
+              - {file: 1-1-b8-sao-0, goal: star, hi: 944, lo: 836, step: 4}
+              - {file: 1-1-b8-sao-4, goal: star, hi: 1060, lo: 872, step: 4}
+              - {file: 1-1-b8-sao-8, goal: star, hi: 952, lo: 868, step: 4}
+              - {file: 1-1-b8-sao-12, goal: star, hi: 992, lo: 884, step: 4}
+              - {file: 1-1-b8-sao-16, goal: star, hi: 1164, lo: 1020, step: 4}
+              - {file: 1-1-b8-sao-20, goal: star, hi: 992, lo: 904, step: 4}
+              - {file: 1-1-b8-sao-24, goal: star, hi: 1040, lo: 932, step: 4}
+              - {file: 1-1-b8-sao-28, goal: star, hi: 1156, lo: 968, step: 4}
+      algo: {total_steps: 2_998_272, gamma: 0.99, lr: 2.0e-4, ent_coef: 0.01, ent_coef_end: 0.0005}
+
+  - ma: chot
+    ten: chốt (không dạy gì mới, lr và độ ngẫu nhiên giảm về gần 0)
+    chot: true
+    hoc:
+      init_logit_scale: null
+      init_action_bias: null
+      env: {start_replay: null}
+      algo: {total_steps: 749_568, lr: 1.5e-4, ent_coef: 0.005, ent_coef_end: 0.0005}

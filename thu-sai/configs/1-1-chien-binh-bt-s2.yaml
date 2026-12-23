@@ -1,0 +1,80 @@
+# Như 1-1-chien-binh-bt.yaml, CHỈ khác: seed 2.
+level: "1-1"
+seed: 2
+device: auto
+run_dir: runs/1-1/chien-binh-bt-s2
+resume: null
+init_from: null
+torch_threads: 2
+checkpoint_every: 500_000
+eval_episodes: 5
+eval_max_steps: 3000
+video: true
+
+env:
+  actions: complex      # 12 nút: có trái + nhảy, đứng yên bấm B (ném lửa)
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [0.5, 1.0, 2.0, 0.0, 0.0]   # tiến độ 0,5 (E0: 1,0): chạy hết tốc lực được 0,2 mỗi bước
+  noop_max: 30
+  normalize_reward: true
+  flag_bonus: 20.0               # E0: 5. Giảm thưởng đường đi thì phải giữ lý do để về đích
+  max_no_progress_steps: 300     # E0: 150. Cho thời gian quay lại nhặt đồ
+  no_progress_as_terminal: true  # đứng lì quá 300 bước coi như thua: mất hết thưởng phía sau
+  sticky_prob: 0.0
+  skill_bonus:                   # đơn vị sau trọng số
+    coin: 3.0
+    stomp: 4.0
+    bump: 4.0
+    fire: 6.0
+    item: 5.0          # đội cho nấm/hoa/sao chui ra; lớn hơn mức chase trừ tối đa (0,02 x ~200 điểm ảnh = 4)
+    chase: 0.02        # lại gần vật phẩm đang hiện thì cộng, bỏ đi thì trừ đúng bằng đó
+    power_up: 20.0     # bằng chạm cờ
+    power_down: -10.0
+    back_free: 1       # đi lùi không bị trừ
+    flag_top: 10.0
+  start_power:
+    fire: 0.0
+    big: 0.0
+  start_replay:        # chỉ lúc huấn luyện; lúc chấm luôn từ đầu màn, Mario nhỏ
+    steps_per_frame: 4   # 16 môi trường / frame_skip 4
+    stages:
+      - until: 1_500_000   # chặng 1: nấm đang chui ra ngay trên đầu, chỉ việc chờ rồi ăn
+        p: 0.5
+        starts:
+          - {file: 1-1-nam336, upto: 1.0, frames: [162, 262]}
+          - {file: 1-1-nam, upto: 1.0, frames: [448, 548]}
+      - until: 3_000_000   # chặng 2: đứng trước ô, phải tự đội; Mario to thì ô đó ra hoa
+        p: 0.4
+        starts: &truoc_o
+          - {file: 1-1-nam336, upto: 1.0, frames: [60, 161]}
+          - {file: 1-1-nam, upto: 1.0, frames: [330, 447]}
+          - {file: 1-1-nam, upto: 1.0, frames: [330, 447], big: true}
+      - until: 4_000_000   # chặng 3: như trên nhưng thưa dần; 1 triệu bước cuối luôn từ đầu màn
+        p: 0.2
+        starts: *truoc_o
+
+model:
+  arch: nature
+
+algo:
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 8
+  update_epochs: 4
+  total_steps: 4_997_120   # 1220 đợt, bằng E0
+  schedule_steps: null
+  lr: 2.5e-4
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.97         # nhìn xa ~33 bước (E0: 0,9 ~ 10 bước); đội xong khoảng 15-30 bước mới ăn được nấm
+  gae_lambda: 0.95
+  clip_coef: 0.2
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  ent_coef_end: 0.0005
+  vf_coef: 0.25
+  max_grad_norm: 0.5
+  target_kl: null

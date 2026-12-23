@@ -90,6 +90,8 @@ class RandomNoopStart(gym.Wrapper):
 
     def reset(self, **kwargs):
         obs, info = self.env.reset(**kwargs)
+        if info.get("practice"):  # lượt tập giữa màn (ky_nang.py, chỉ khi huấn luyện): không đứng chờ
+            return obs, info
         for _ in range(int(self.np_random.integers(0, self.max_noops + 1))):
             obs, _, terminated, truncated, info = self.env.step(self.NOOP)
             if terminated or truncated:

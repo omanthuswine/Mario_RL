@@ -1,6 +1,6 @@
 # Dạy Mario vượt màn bằng PPO
 
-Nhóm 4, học kỳ 1 năm học 2026–2027. [Báo cáo 8 trang](bao-cao.pdf) · [Trình chiếu 10 trang](trinh-chieu/trinh-chieu.pdf) · [Phát video](trinh-chieu/xem-video.html) · [Tái tạo](tai-tao.md)
+Nhóm 4, học kỳ 1 năm học 2026–2027. [Báo cáo 8 trang](bao-cao.pdf) · [Trình chiếu 13 trang](trinh-chieu/trinh-chieu.pdf) · [Phát video](trinh-chieu/xem-video.html) · [Tái tạo](tai-tao.md)
 
 | Màn | Checkpoint nộp | Bước tác tử | Seed 2026 | Kết quả |
 |---|---|---:|---:|---|
@@ -11,6 +11,19 @@ Nhóm 4, học kỳ 1 năm học 2026–2027. [Báo cáo 8 trang](bao-cao.pdf) �
 Script gốc chấm trên CPU với PyTorch 2.10.0, lấy mẫu hành động trong tối đa 3.000 bước mỗi lượt. Mỗi MP4 minh họa một lượt mà script chọn. Tệp JSON ghi cả 20 lượt.
 
 Nhóm chọn 4-1 theo Mục 3.3 và 7-1 cho phần cộng điểm. Cả hai màn đều dưới 10 triệu bước. Tác tử 7-1 học tiếp từ E0 trên game gốc và đạt [279/320 lượt trên 16 seed](nop-bai/ppo/diem-7-1.csv). Seed 2026 đạt 19/20, cao hơn ngưỡng 16/20.
+
+## Phần làm thêm: dạy từng kỹ năng
+
+Mục 6 của báo cáo. Bốn chính sách này biết ăn vật phẩm, ném lửa, bắt sao, đội ô, nhặt xu và chui hầm. Chúng **không thay ba checkpoint nộp ở trên**; hai chính sách 4-1 vượt trần 10 triệu bước của đề.
+
+| Chính sách | Triệu bước cộng dồn | Chạm cờ trên 160 lượt | Tệp |
+|---|---:|---:|---|
+| 1-1, ăn vật phẩm và bắt sao | 17,04 | 153 | [Checkpoint](lam-them/1-1-an-do-bat-sao.pt) · [Video](lam-them/1-1-an-do-bat-sao.mp4) |
+| 1-1, chui hầm | 6,00 | 160 | [Checkpoint](lam-them/1-1-chui-ham.pt) · [Video](lam-them/1-1-chui-ham.mp4) |
+| 4-1, đội ô và nhặt xu | 14,26 | 152 | [Checkpoint](lam-them/4-1-doi-o.pt) · [Video](lam-them/4-1-doi-o.mp4) |
+| 4-1, ăn nấm rồi chui hầm | 13,52 | 147 | [Checkpoint](lam-them/4-1-chui-ham.pt) · [Video](lam-them/4-1-chui-ham.mp4) |
+
+Mỗi video là một lượt được chọn để minh họa, vẽ bằng đồ họa gốc của game. Cách dạy từng bài và những chỗ bị kẹt: [tung-bai/README.md](tung-bai/README.md). Cấu hình của chính sách chui hầm 1-1 nằm ở `thu-sai/configs/` (học 3,5 triệu bước với `bt-s2`, rồi 2,5 triệu với `v20-ham`). Số liệu từng lượt: [nop-bai/ket-qua/tung-bai/](nop-bai/ket-qua/tung-bai/README.md).
 
 ## Kiểm tra sau khi giải nén
 

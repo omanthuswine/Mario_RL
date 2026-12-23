@@ -20,6 +20,7 @@ Kết quả trong run_dir (mặc định runs/<level>/<thời điểm>):
 import argparse
 import csv
 import functools
+import json
 import sys
 import time
 from collections import deque
@@ -77,11 +78,29 @@ def _ent_coef(start, end, step, total):
     return end + (start - end) * max(0.0, 1.0 - step / total)
 
 
-def _load_weights(model, path, device):
-    """Học chuyển giao: chỉ nạp trọng số mạng từ checkpoint, không nạp optimizer và số bước."""
+def _load_weights(model, path, device, logit_scale=None, action_bias=None):
+    """Học chuyển giao: chỉ nạp trọng số mạng từ checkpoint, không nạp optimizer và số bước.
+
+    Checkpoint dùng bộ 7 nút (simple) nạp được vào mạng 12 nút (complex): 7 nút đầu của hai bộ trùng nhau nên giữ nguyên
+    trọng số; nút mới bắt đầu với trọng số 0, tức chỉ hay được thử ở chỗ mạng chưa chắc chắn.
+
+    Hai cách hồi lại một nút mà bài trước đã bỏ hẳn. Học tới cờ xong, nút lùi chỉ còn được bấm dưới 1 phần triệu số lần: không bao giờ được thử
+    nên không học lại được, mà hệ số entropy cũng không cứu được vì lực đẩy của nó tỉ lệ với chính xác suất đó.
+      logit_scale = c < 1 (init_logit_scale): nhân mọi logit với c. Thứ tự ưu tiên giữa các nút giữ nguyên, mạng chỉ bớt tự tin.
+      action_bias = [nút, c] (init_action_bias): rồi cộng c vào logit của một nút ở mọi ảnh, tức nhân tỉ lệ được chọn của nó với e^c."""
     import torch
     ck = torch.load(path, map_location=device, weights_only=False)
-    model.load_state_dict(ck["model"])
+    state = dict(ck["model"])
+    for k, new in model.state_dict().items():
+        old = state[k]
+        if old.shape != new.shape and old.shape[1:] == new.shape[1:] and len(old) == 7 and len(new) == 12:
+            state[k] = torch.cat([old, torch.zeros_like(new[7:])])
+    if logit_scale:
+        state.update({k: state[k] * float(logit_scale) for k in ("policy.weight", "policy.bias")})
+    if action_bias:
+        state["policy.bias"] = state["policy.bias"].clone()
+        state["policy.bias"][int(action_bias[0])] += float(action_bias[1])
+    model.load_state_dict(state)
 
 
 def train(cfg):
@@ -89,6 +108,7 @@ def train(cfg):
     import torch
 
     from mario_ppo.evaluate import run_episodes
+    from mario_ppo.ky_nang import SKILLS
     from mario_ppo.model import ActorCritic
     from mario_ppo.ppo import compute_gae, linear_schedule, ppo_update
     from mario_ppo.wrappers import ACTION_SETS
@@ -119,7 +139,7 @@ def train(cfg):
         global_step = ck["global_step"]
         print(f"resumed from {cfg.resume} at step {global_step}")
     elif cfg.get("init_from"):
-        _load_weights(model, cfg.init_from, device)
+        _load_weights(model, cfg.init_from, device, cfg.get("init_logit_scale"), cfg.get("init_action_bias"))
         print(f"initialized weights from {cfg.init_from}; step counter starts at 0")
 
     progress, evals = _CSV(run / "progress.csv"), _CSV(run / "evals.csv")
@@ -130,6 +150,9 @@ def train(cfg):
     b_act = torch.zeros((T, N), dtype=torch.long)
     b_logp, b_val, b_rew, b_term, b_trunc, b_final = (torch.zeros((T, N)) for _ in range(6))
     recent = deque(maxlen=100)  # (lợi tức thô, độ dài, x_pos, chạm cờ) của 100 lượt gần nhất
+    # Chỉ khi bật env.skill_bonus: 100 lượt gần nhất BẮT ĐẦU TỪ ĐẦU MÀN làm được những gì, và bước đầu tiên làm được từng việc
+    names = ("flag", *SKILLS) if cfg.env.get("skill_bonus") else ()
+    skilled, first = deque(maxlen=100), {}
     next_ckpt = (global_step // cfg.checkpoint_every + 1) * cfg.checkpoint_every
     ent_start, ent_end = a.ent_coef, a.get("ent_coef_end")
     sched_steps = a.get("schedule_steps") or a.total_steps
@@ -177,6 +200,12 @@ def train(cfg):
                     for i in np.flatnonzero(done):
                         recent.append((float(fin["episode"]["r"][i]), int(fin["episode"]["l"][i]),
                                        int(fin["x_pos"][i]), bool(fin["flag_get"][i])))
+                        if names and not fin["practice"][i]:
+                            skilled.append({"flag": float(fin["flag_get"][i]), **{k: float(fin["skills"][k][i]) for k in SKILLS}})
+                            new = {k: global_step + (t + 1) * N for k, v in skilled[-1].items() if v > 0 and k not in first}
+                            if new:
+                                first.update(new)
+                                (run / "lan-dau.json").write_text(json.dumps(first, indent=1), encoding="utf-8")
                     cut = np.flatnonzero(np.logical_and(trunc, ~term))
                     if len(cut):  # giá trị của quan sát cuối của lượt bị cắt (không phải quan sát đầu lượt mới)
                         final_obs = torch.as_tensor(np.stack([info["final_obs"][i] for i in cut]))
@@ -202,7 +231,8 @@ def train(cfg):
                    **{k: round(float(v), 5) for k, v in stats.items()},
                    "episodes": len(recent), "ep_return": round(float(ep[:, 0].mean()), 3),
                    "ep_length": round(float(ep[:, 1].mean()), 1), "x_pos": round(float(ep[:, 2].mean()), 1),
-                   "flag_rate": round(float(ep[:, 3].mean()), 3)}
+                   "flag_rate": round(float(ep[:, 3].mean()), 3),
+                   **{f"full_{k}": round(float(np.mean([s[k] for s in skilled])), 3) if skilled else "" for k in names}}
             progress.write(row)
             print(f"step {global_step:>9d}  sps {sps:6.1f}  return {row['ep_return']:8.2f}  "
                   f"x {row['x_pos']:7.1f}  flag {row['flag_rate']:.2f}  kl {row.get('approx_kl', 0):.4f}", flush=True)

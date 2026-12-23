@@ -204,7 +204,14 @@ def _ppo_materials(root, records, manifest):
     for name in _source_paths(root, "HEAD"):
         if PurePosixPath(name).parts[0] in SOURCE_DIRS and not name.endswith(".md"):
             names.append(name)
+    # Phần mở rộng (Mục 6 của báo cáo): cách dạy từng bài, công cụ đếm, số liệu 160 lượt.
+    for folder in ("tung-bai", "thu-sai", "thu-sai/configs", "nop-bai/ket-qua/tung-bai"):
+        names += sorted(p.relative_to(root).as_posix() for p in (root / folder).iterdir()
+                        if p.suffix in {".py", ".yaml", ".md", ".json"})
     entries = {name: _file(root, name) for name in names}
+    for policy in ("1-1-an-do-bat-sao", "1-1-chui-ham", "4-1-doi-o", "4-1-chui-ham"):  # chỉ trọng số và cấu hình, không kèm optimizer
+        for suffix in (".pt", ".mp4"):
+            entries[f"lam-them/{policy}{suffix}"] = _file(root, f"runs/tung-bai/nop/{policy}{suffix}")
     entries["README.md"] = _file(root, "nop-bai/ppo/README.md")
     return entries
 
