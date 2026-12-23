@@ -1,6 +1,6 @@
 # Dạy Mario vượt màn bằng PPO
 
-Nhóm 4, học kỳ 1 năm học 2026–2027. [Báo cáo 8 trang](bao-cao.pdf) · [Trình chiếu 13 trang](trinh-chieu/trinh-chieu.pdf) · [Phát video](trinh-chieu/xem-video.html) · [Tái tạo](tai-tao.md)
+Nhóm 4, học kỳ 1 năm học 2026–2027. [Báo cáo 8 trang](bao-cao.pdf) · [Trình chiếu 14 trang](trinh-chieu/trinh-chieu.pdf) · [Phát video](trinh-chieu/xem-video.html) · [Tái tạo](tai-tao.md)
 
 | Màn | Checkpoint nộp | Bước tác tử | Seed 2026 | Kết quả |
 |---|---|---:|---:|---|

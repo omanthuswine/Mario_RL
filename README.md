@@ -4,7 +4,7 @@ Nhóm 4 huấn luyện tác tử chỉ quan sát ảnh, dùng PPO để vượt 
 
 ## Gói nộp và demo
 
-[Gói nộp nhóm 4](nop-bai/output/nhom-4.zip) · [Báo cáo 8 trang](bao-cao/bao-cao.pdf) · [Slide 13 trang](trinh-chieu/trinh-chieu.pdf) · [Manifest](nop-bai/manifest.json) · [Hướng dẫn tái tạo](nop-bai/tai-tao.md)
+[Gói nộp nhóm 4](nop-bai/output/nhom-4.zip) · [Báo cáo 8 trang](bao-cao/bao-cao.pdf) · [Slide 14 trang](trinh-chieu/trinh-chieu.pdf) · [Manifest](nop-bai/manifest.json) · [Hướng dẫn tái tạo](nop-bai/tai-tao.md)
 
 | Màn | Checkpoint | Bước tác tử | Chạm cờ, seed 2026 |
 |---|---|---:|---:|
