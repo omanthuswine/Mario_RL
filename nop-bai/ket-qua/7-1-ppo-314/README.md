@@ -1,6 +1,6 @@
 # Thử nghiệm PPO 7-1 sau 10 triệu bước
 
-**Lưu trữ thí nghiệm.** Gói nộp và app Windows hiện dùng [TV4 tại 9.998.336 bước](../7-1/README.md). Các số liệu bên dưới chỉ áp dụng cho lần học tiếp.
+**Lưu trữ thí nghiệm.** Gói nộp và app Windows hiện dùng [bản 9.998.336 bước](../7-1/README.md). Các số liệu bên dưới chỉ áp dụng cho lần học tiếp.
 
 Checkpoint `step_011927552.pt` đạt **314/320 lượt chạm cờ (98,125%)**. Có 12/16 seed đạt 20/20, bao gồm seed 2026. Mục tiêu 320/320 còn thiếu 6 lượt.
 

@@ -295,7 +295,7 @@ Bốn seed kiểm chứng (11, 23, 57, 101) & 64/80 & \textbf{73/80} \\
 \end{tabularx}
 \end{table}
 
-Checkpoint cuối được chọn vì tốt hơn trên cả bốn seed kiểm chứng (Bảng~\ref{tab:71}). Mở rộng lên 16 seed đánh giá (320 lượt), checkpoint này đạt 279/320 lượt (87\%); 14/16 seed đạt ít nhất 16/20, riêng seed 509 và 1601 đạt 15/20, và 25/41 lượt thất bại dừng ở đoạn $x=2.100$--$2.299$. Trong 160 lượt, 12 trên 16 lượt thất bại (Hình~\ref{fig:xpos}) dừng ở $x=2.167$--$2.197$, nơi hai Hammer Bros đứng dưới và trên một hàng gạch. Dựng lại các lượt này cho thấy Mario chết vì Hammer Bros; ở lượt trong Hình~\ref{fig:fail71}, đầu Mario chạm hàng gạch nên rơi sớm xuống kẻ địch. Hammer Bros di chuyển và ném búa thất thường, nên một nhịp nhảy cố định không đủ ở đoạn này.
+Checkpoint cuối được chọn theo bốn seed dùng để chọn (71 so với 69); bốn seed kiểm chứng cũng cho kết quả cao hơn (Bảng~\ref{tab:71}). Mở rộng lên 16 seed đánh giá (320 lượt), checkpoint này đạt 279/320 lượt (87\%); 14/16 seed đạt ít nhất 16/20, riêng seed 509 và 1601 đạt 15/20, và 25/41 lượt thất bại dừng ở đoạn $x=2.100$--$2.299$. Trong 160 lượt, 12 trên 16 lượt thất bại (Hình~\ref{fig:xpos}) dừng ở $x=2.167$--$2.197$, nơi hai Hammer Bros đứng dưới và trên một hàng gạch. Dựng lại các lượt này cho thấy Mario chết vì Hammer Bros; ở lượt trong Hình~\ref{fig:fail71}, đầu Mario chạm hàng gạch nên rơi sớm xuống kẻ địch. Hammer Bros di chuyển và ném búa thất thường, nên một nhịp nhảy cố định không đủ.
 
 \begin{figure}[!htb]
 \centering
@@ -308,19 +308,19 @@ Nhóm đã thử huấn luyện lại 7-1 trên trò chơi đã sửa, khởi t�
 %======================================================================
 \section{Phần mở rộng: huấn luyện theo từng kỹ năng}\label{sec:mr}
 
-Ba checkpoint nộp chỉ học chạy tới cờ nên bỏ qua gần như mọi vật phẩm. Sau khi hoàn thành yêu cầu của đề, nhóm huấn luyện thêm bốn chính sách biết dùng vật phẩm (Bảng~\ref{tab:mr}). \textbf{Các chính sách này không thay checkpoint nộp}; hai chính sách 4-1 còn vượt trần 10 triệu bước của đề. Thuật toán, thân mạng và đầu vào (bốn ảnh xám) giữ nguyên; ba trong bốn chính sách dùng tập hành động \code{complex} (12 nút) để có nút xuống và nút nhảy lùi. Bộ nhớ trò chơi chỉ được đọc để tính phần thưởng, chọn điểm xuất phát khi huấn luyện và để đếm khi đánh giá.
+Ba checkpoint nộp chỉ học chạy tới cờ nên bỏ qua gần như mọi vật phẩm. Nhóm huấn luyện thêm bốn chính sách biết dùng vật phẩm (Bảng~\ref{tab:mr}). \textbf{Các chính sách này không thay checkpoint nộp}; hai chính sách 4-1 còn vượt trần 10 triệu bước của đề. Thuật toán, thân mạng và đầu vào (bốn ảnh xám) giữ nguyên; ba trong bốn chính sách dùng tập hành động \code{complex} (12 nút) để có nút xuống và nút nhảy lùi. Bộ nhớ trò chơi không vào mạng, chỉ dùng khi huấn luyện để tính thưởng và đặt điểm xuất phát (chui hầm 1-1 có lượt cho Mario to sẵn), và để đếm khi đánh giá.
 
-\textbf{Cách huấn luyện.} Mỗi bài thêm một kỹ năng và khởi tạo từ checkpoint của bài trước; ở 1-1 thứ tự là tới cờ, ăn nấm, ăn hoa, ném lửa, nhặt xu, đội ô ``?'', đội ô trên cao, bắt sao. Riêng chính sách chui hầm 1-1 học thẳng từ đầu với một bộ thưởng khác. So với Bảng~\ref{tab:hp} có bốn thay đổi:
+\textbf{Cách huấn luyện.} Mỗi bài thêm một kỹ năng và khởi tạo từ checkpoint của bài trước; ở 1-1 thứ tự là tới cờ, ăn nấm, ăn hoa, ném lửa, nhặt xu, đội ô ``?'', đội ô trên cao, bắt sao. Riêng chính sách chui hầm 1-1 học thẳng từ đầu với bộ thưởng khác (tiến 0,5; xu 3; cờ 20). Các thay đổi so với Bảng~\ref{tab:hp}:
 \begin{itemize}
-\item \textbf{Phần thưởng.} Giữ $w=[1,1,2,0,0]$ và cộng thêm cho từng việc. Ở 1-1: nấm hoặc hoa 35, đội ô 10, xu 5, hạ địch 5, sao 100. Ở 4-1: nấm 35, đội ô 10 rồi 40, xu 10, chui hầm 20. Để so sánh, chạy hết tốc lực được khoảng 0,4 mỗi bước. Lại gần mục tiêu được cộng một ít, ra xa bị trừ lại.
-\item \textbf{Điểm xuất phát lùi dần} \cite{florensa} (Hình~\ref{fig:lui}). Kỹ năng chưa từng xảy ra thì thưởng bao nhiêu cũng không học được: hai lần chạy cùng cấu hình, chỉ khác có tập sát cây nấm trước hay không, ăn được nấm ở 19/20 và 0/20 lượt. Vì vậy một phần lượt huấn luyện bắt đầu sát vật phẩm, lấy được ở 3/4 số lượt thì lùi điểm xuất phát, tới khi về đầu màn. Lượt tập của kỹ năng cũ được xen vào để tác tử không quên.
+\item \textbf{Phần thưởng.} Giữ $w=[1,1,2,0,0]$ và cộng thêm cho từng việc. Ở 1-1: nấm hoặc hoa 35, đội ô 10, xu 5, hạ địch 5, sao 100. Ở 4-1: nấm 35, đội ô 10 rồi 40, xu 10, chui hầm 20. Để so sánh, chạy hết tốc lực được khoảng 0,4 mỗi bước. Lại gần mục tiêu được cộng một ít, ra xa bị trừ lại. Từ bài 3 của 4-1, nửa số môi trường chạy trò chơi gốc, nửa chạy bản đã sửa.
+\item \textbf{Điểm xuất phát lùi dần} \cite{florensa} (Hình~\ref{fig:lui}). Kỹ năng chưa từng xảy ra thì thưởng bao nhiêu cũng không học được: hai lần chạy cùng cấu hình, chỉ khác có tập sát cây nấm trước hay không, ăn được nấm ở 19/20 và 0/20 lượt. Vì vậy một phần lượt học bắt đầu sát vật phẩm, lấy được ở 3/4 số lượt thì lùi điểm xuất phát, tới khi về đầu màn. Kỹ năng cũ được tập xen vào.
 \item \textbf{Hệ số chiết khấu.} Vật phẩm đến sau khi đội ô 15--30 bước nên $\gamma$ tăng lên 0,97. Bài bắt sao dùng 0,99: đứng chờ sao 25 bước thì phần thưởng phía sau còn 78\%, thay vì 47\% với 0,97.
-\item \textbf{Mở lại nút đã bị bỏ.} Sau khi chỉ học chạy tới cờ, nút cần dùng có khi chỉ còn xác suất dưới 1\% nên không được thử nữa. Nhóm cộng một hằng số vào logit của nút đó, một lần lúc nạp trọng số. Nhờ làm vậy với nút nhảy ở chỗ chờ sao, số lượt bắt được sao tăng từ 5/160 lên 51/160, và lên 153/160 sau lần thứ hai.
+\item \textbf{Mở lại nút đã bị bỏ.} Sau khi chỉ học chạy tới cờ, nút cần dùng có khi chỉ còn xác suất dưới 1\% nên không được thử nữa. Nhóm cộng một hằng số vào logit của nút đó, một lần lúc nạp trọng số. Làm vậy với nút nhảy, số lượt bắt được sao tăng từ 5/160 lên 51/160, rồi lên 153/160.
 \end{itemize}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.56\textwidth]{tha-lui.png}
+\includegraphics[width=0.52\textwidth]{tha-lui.png}
 \caption{Bài ăn nấm trên 1-1: điểm xuất phát lùi dần từ sát cây nấm (1) về đầu màn (4).}\label{fig:lui}
 \end{figure}
 
@@ -345,7 +345,7 @@ Ba checkpoint nộp chỉ học chạy tới cờ nên bỏ qua gần như mọi
 
 Trên 4-1, dừng lại đội một ô làm các phần thưởng phía sau đến muộn hơn, mất khoảng 23 điểm. Mỗi ô kèm xu được 20 điểm thì tác tử chỉ đội 6,8 ô mỗi lượt; tăng lên 50 điểm thì đội 8,8 ô. Chui hầm chỉ lợi hơn đi tiếp 4,5 điểm nên phải thưởng riêng.
 
-Đổi lại, trừ chính sách chui hầm 1-1, các chính sách mới chạm cờ ít hơn checkpoint nộp 5--12 lượt trên 160 và mỗi lượt kéo dài hơn. Chưa có chính sách nào làm được mọi kỹ năng cùng lúc. Mỗi bài chỉ chạy một seed, riêng đoạn cuối của bài bắt sao chạy ba seed, đạt 153, 155 và 155/160. Tính cả các lần thử không dùng, chuỗi bài 1-1 tốn khoảng 44 triệu bước, 4-1 khoảng 29 triệu. Cấu hình ở \code{tung-bai/}, số liệu từng lượt ở \code{nop-bai/ket-qua/tung-bai/}.
+Đổi lại, trừ chính sách chui hầm 1-1, các chính sách mới chạm cờ ít hơn checkpoint nộp 5--12 lượt trên 160 và mỗi lượt kéo dài hơn. Chưa có chính sách nào làm được mọi kỹ năng cùng lúc. Mỗi bài chỉ chạy một seed, riêng đoạn cuối của bài bắt sao chạy thêm hai seed với mức cộng logit khác, đều đạt 155/160. Kể cả các lần thử bỏ đi, 1-1 tốn khoảng 44 triệu bước, 4-1 khoảng 29 triệu. Cấu hình ở \code{tung-bai/}, số liệu từng lượt ở \code{nop-bai/ket-qua/tung-bai/}.
 
 %======================================================================
 \section{Phân công}
@@ -356,9 +356,9 @@ Trên 4-1, dừng lại đội một ô làm các phần thưởng phía sau đ�
 \begin{tabularx}{\textwidth}{@{}p{3.6cm}p{1.6cm}L@{}}
 \rowcolor{rowhead}\head{Thành viên} & \head{MSSV} & \head{Đóng góp} \\
 Trần Quốc Anh & 24022259 & Wrapper tiền xử lý và wrapper mẹo cùng kiểm thử; xử lý lỗi đường dẫn tiếng Việt. \\
-Nguyễn Công Kiên & 24022373 & Điều phối; mạng Actor--Critic; lịch entropy, lịch chung và học chuyển giao; chạy trên Windows; tích hợp các nhánh; huấn luyện E0 và thí nghiệm hai seed; phát hiện và sửa lỗi bỏ sót va chạm; phần mở rộng (Mục~\ref{sec:mr}); tổng hợp báo cáo. \\
+Nguyễn Công Kiên & 24022373 & Điều phối; mạng Actor--Critic; lịch entropy, lịch chung và học chuyển giao; chạy trên Windows; tích hợp các nhánh; thí nghiệm hai seed; huấn luyện E0, và B3, 7-1, 7-1 VC trên máy của Trường; phát hiện và sửa lỗi bỏ sót va chạm; phần mở rộng (Mục~\ref{sec:mr}); tổng hợp báo cáo. \\
 Nguyễn Quý Hải Đăng & 24022283 & GAE và kiểm thử ranh giới lượt; công cụ đánh giá đa seed và phân bố vị trí; sửa lỗi cấu hình học chuyển giao. \\
-Nguyễn Thiên Trường & 24022480 & Các hàm mất mát PPO và kiểm thử; đóng gói bài nộp; thí nghiệm E1; huấn luyện B2, B3, 7-1 và 7-1 VC; kiểm tra checkpoint trên nhiều seed. \\
+Nguyễn Thiên Trường & 24022480 & Các hàm mất mát PPO và kiểm thử; đóng gói bài nộp; thí nghiệm E1; huấn luyện B2; kiểm tra checkpoint trên nhiều seed. \\
 \bottomrule
 \end{tabularx}
 \end{table}

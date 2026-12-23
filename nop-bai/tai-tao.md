@@ -56,7 +56,7 @@ Tổng cộng 279/320 lượt chạm cờ (87,1875%). Có 14/16 seed đạt ít 
 
 ## Huấn luyện lại
 
-Dùng môi trường GPU riêng có PyTorch hỗ trợ CUDA, cùng các thư viện trên. E0 dùng PyTorch 2.6.0+cu124 trên RTX 4050. 4-1 và 7-1 dùng PyTorch 2.10.0+cu128 trên RTX 5090. Mã gốc tương ứng với các commit `cbaf1e4` cho E0, `f8c489d` cho TV2 và `83ab4f7` cho 7-1 TV4. Mã trong `mario_ppo/` ở gốc dùng chung cho lệnh tái tạo, hỗ trợ cả hai chế độ học. Tệp `evaluate.py` giữ nguyên.
+Dùng môi trường GPU riêng có PyTorch hỗ trợ CUDA, cùng các thư viện trên. E0 dùng PyTorch 2.6.0+cu124 trên RTX 4050. 4-1 và 7-1 dùng PyTorch 2.10.0+cu128 trên RTX 5090. Mã gốc tương ứng với các commit `cbaf1e4` cho E0, `f8c489d` cho 4-1 và `83ab4f7` cho 7-1. Mã trong `mario_ppo/` ở gốc dùng chung cho lệnh tái tạo, hỗ trợ cả hai chế độ học. Tệp `evaluate.py` giữ nguyên.
 
 Trong ZIP, các lệnh sau chạy từ gốc. Từ repo, thay đường dẫn E0 bằng `runs/1-1/e0-s1/checkpoints/step_004997120.pt`. Thêm `--check-only` để kiểm tra lịch và cấu hình trước khi huấn luyện. Bỏ tùy chọn đó để chạy thật. Chọn thư mục mới cho mỗi lần chạy.
 
@@ -68,9 +68,9 @@ python nop-bai/ppo/tai_luyen.py --level 7-1 --e0 cac-lan-chay/e0-s1/checkpoints/
 
 * **1-1** học từ đầu với seed 1, cấu hình `configs/1-1-e0.yaml`. Bản gốc nối tiếp một số lần, lần cuối từ bước 4.001.792. Lệnh trên bắt đầu từ trọng số ngẫu nhiên và giữ lịch 4.997.120 bước. Khi muốn dùng E0 mới tự học cho hai màn sau, chỉ định `--e0 hoc-1-1/e0/checkpoints/step_004997120.pt`.
 * **4-1** khởi tạo từ E0, seed 2 và học 4.997.120 bước với `configs/4-1-sua-va-cham.yaml`. Nhóm bật sửa va chạm trong phần huấn luyện. Khi chấm, script luôn chạy game gốc. Màn thưởng này nằm trong hạn mức 10 triệu bước ở Mục 3.3.
-* **7-1** dùng PPO trên game gốc với seed 1, khởi tạo từ E0. Checkpoint nộp là TV4 tại **9.998.336 bước**, dưới 10 triệu. Bản TV2 có cùng tên tệp nhưng học từ 4-1 và có mã SHA-256 khác. Chỉ dùng bản có mã băm trong bảng đầu tài liệu.
+* **7-1** dùng PPO trên game gốc với seed 1, khởi tạo từ E0. Checkpoint nộp là bản **9.998.336 bước**, dưới 10 triệu. Bản đối chứng 7-1 VC có cùng tên tệp nhưng học từ 4-1 và có mã SHA-256 khác. Chỉ dùng bản có mã băm trong bảng đầu tài liệu.
 
-### Bốn chặng TV4 cho 7-1
+### Bốn chặng học 7-1
 
 Trình chạy dùng `configs/7-1-bonus.yaml`, sau đó nạp lại cấu hình của chặng trước cùng trọng số, bộ đếm và trạng thái Adam. Các mốc là số bước tích lũy riêng của 7-1. Chặng đầu giữ lịch giảm tốc độ học đến 4.997.120 bước. Ba chặng sau đặt lịch đến mốc kết thúc của từng chặng.
 

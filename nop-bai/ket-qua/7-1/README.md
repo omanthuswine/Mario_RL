@@ -1,6 +1,6 @@
-# 7-1 TV4 trên game gốc
+# Bản 7-1 nộp, học trên game gốc
 
-Gói nộp và app Windows dùng **TV4, seed học 1, 9.998.336 bước**. Nhóm khởi tạo từ E0 của 1-1, dùng PPO với ảnh đã tiền xử lý và chấm trên game gốc.
+Gói nộp và app Windows dùng **seed học 1, 9.998.336 bước**. Nhóm khởi tạo từ E0 của 1-1, dùng PPO với ảnh đã tiền xử lý và chấm trên game gốc.
 
 | Phạm vi | Lượt chạm cờ |
 |---|---:|
@@ -12,7 +12,7 @@ Seed 2026 có một lượt trượt. Lượt thứ ba bắt đầu với 0 NOOP
 
 ## Nhận diện tệp
 
-Tệp trong ZIP là `cac-lan-chay/7-1-tv4-s1/checkpoints/step_009998336.pt`. Bản đối chứng TV2 trùng tên tệp và số bước. Đối chiếu SHA-256 với `manifest.json` ở gốc ZIP trước khi dùng.
+Tệp trong ZIP là `cac-lan-chay/7-1-tv4-s1/checkpoints/step_009998336.pt`. Bản đối chứng 7-1 VC trùng tên tệp và số bước. Đối chiếu SHA-256 với `manifest.json` ở gốc ZIP trước khi dùng.
 
 ```text
 8fa87dddc7750e2c9f486db4bceea31e9fcafef1377074408994ee1a198d7e18

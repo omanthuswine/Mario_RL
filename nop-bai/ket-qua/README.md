@@ -13,6 +13,6 @@ Mỗi thư mục giữ cấu hình thực chạy, `progress.csv`, `evals.csv` v�
 | `sua-va-cham/` | Đánh giá trên game đã sửa lỗi va chạm; B3 (4-1 nộp) và 7-1 VC | Bảng 6, Hình 5 |
 | `tung-bai/` | Phần mở rộng: 160 lượt cho từng bài và bốn chính sách cuối | Bảng 8 |
 
-Trong tên tệp và cấu hình, mã thành viên là TV1 Trần Quốc Anh, TV2 Nguyễn Công Kiên, TV3 Nguyễn Quý Hải Đăng, TV4 Nguyễn Thiên Trường. Báo cáo gọi các lần chạy theo tên thí nghiệm: E0, E1, B2, B3, 7-1 và 7-1 VC (bản 7-1 của TV2 trong `sua-va-cham/`).
+Trong tên tệp và cấu hình, mã thành viên là TV1 Trần Quốc Anh, TV2 Nguyễn Công Kiên, TV3 Nguyễn Quý Hải Đăng, TV4 Nguyễn Thiên Trường. Tên lần chạy có `tv4` (như `7-1-tv4-s1`) là chạy trên máy của TV4; ai huấn luyện bản nào ghi ở bảng Phân công của báo cáo. Báo cáo gọi các lần chạy theo tên thí nghiệm: E0, E1, B2, B3, 7-1 và 7-1 VC (bản 7-1 trong `sua-va-cham/`).
 
 Hình 1–4 vẽ bằng `scripts/plot_curves.py`, Hình 5 bằng `scripts/ve_vi_tri_that_bai.py`; lệnh nằm trong docstring của từng script.

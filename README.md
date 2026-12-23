@@ -9,12 +9,12 @@ Nhóm 4 huấn luyện tác tử chỉ quan sát ảnh, dùng PPO để vượt 
 | Màn | Checkpoint | Bước tác tử | Chạm cờ, seed 2026 |
 |---|---|---:|---:|
 | 1-1 cơ sở | [E0, seed 1](https://github.com/omanthuswine/Mario_RL/releases/tag/E0) | 4.997.120 | 20/20 |
-| 4-1 thưởng bắt buộc | [TV2, seed 2](https://github.com/omanthuswine/Mario_RL/releases/tag/tv4-sua-va-cham-v1) | 4.997.120 | 20/20 |
-| 7-1 cộng điểm | [TV4, seed 1](nop-bai/ket-qua/7-1/README.md) | **9.998.336** | **19/20** |
+| 4-1 thưởng bắt buộc | [B3, seed 2](https://github.com/omanthuswine/Mario_RL/releases/tag/tv4-sua-va-cham-v1) | 4.997.120 | 20/20 |
+| 7-1 cộng điểm | [Seed 1, học tiếp từ E0](nop-bai/ket-qua/7-1/README.md) | **9.998.336** | **19/20** |
 
-Bảng dùng script gốc trên CPU với PyTorch 2.10.0. Mỗi lượt lấy mẫu hành động từ chính sách, bắt đầu với 0–30 NOOP theo seed và giới hạn 3.000 bước. TV2 bật sửa va chạm khi học 4-1. Cả ba màn đều chấm trên game gốc.
+Bảng dùng script gốc trên CPU với PyTorch 2.10.0. Mỗi lượt lấy mẫu hành động từ chính sách, bắt đầu với 0–30 NOOP theo seed và giới hạn 3.000 bước. Bản 4-1 học trên game đã sửa va chạm. Cả ba màn đều chấm trên game gốc.
 
-Nhóm chọn 4-1 cho Mục 3.3. Màn 7-1 cộng điểm cũng nằm dưới 10 triệu bước. TV4 học từ E0 trên game gốc, đạt [279/320 lượt chạm cờ](nop-bai/ppo/diem-7-1.csv) trên 16 seed. Hai bản 7-1 của TV2 và TV4 cùng tên tệp. Dùng mã SHA-256 trong manifest để nhận đúng bản TV4.
+Nhóm chọn 4-1 cho Mục 3.3. Màn 7-1 cộng điểm cũng nằm dưới 10 triệu bước. Bản 7-1 học tiếp từ E0 trên game gốc, đạt [279/320 lượt chạm cờ](nop-bai/ppo/diem-7-1.csv) trên 16 seed. Bản 7-1 nộp và bản đối chứng 7-1 VC cùng tên tệp. Dùng mã SHA-256 trong manifest để nhận đúng bản nộp.
 
 [App Windows x64 (ba màn)](nop-bai/output/Mario-Truc-Tiep-3-Man-Windows-x64.zip) dùng cùng ba checkpoint trong bảng. Giải nén vào thư mục mới, mở `Mario-Truc-Tiep.exe`, nhập `2026` rồi chọn màn để xem lượt đầu. Để trống ô seed để xem một lượt ngẫu nhiên. App đã kèm PyTorch 2.10.0 CPU.
 
