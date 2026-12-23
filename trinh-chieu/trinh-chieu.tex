@@ -75,20 +75,49 @@
 
 \note{Mở đầu bằng câu hỏi cùng một tác tử có qua màn khi phải chờ lâu hơn trước bước đầu tiên hay không.}
 
-% ===== SLIDE 2-8: BẢN ĐÃ NỘP TUẦN TRƯỚC, cho Quốc Anh, Trường, Đăng nói. Chỉ sửa khi có người trong nhóm yêu cầu. =====
+% ===== SLIDE 2-9: BẢN ĐÃ NỘP TUẦN TRƯỚC, cho Quốc Anh, Trường, Đăng nói. Chỉ sửa khi có người trong nhóm yêu cầu. =====
 % 23/12 sửa theo góp ý của nhóm: ghi rõ mỗi checkpoint học tiếp từ màn nào (slide 3, 6, 8), bỏ eval_mode=False (slide 6), bỏ slide demo app (Kiên đã chiếu video demo ngay đầu buổi).
 % (chỉ khác bản nộp: bỏ slide kết quả ba ảnh, và dòng phân công ghi đúng người huấn luyện)
 \section{Phần đã nộp}
+\begin{frame}{Wrapper: từ màn hình game đến đầu vào của mạng}
+\centering
+\begin{tikzpicture}[b/.style={o,font=\small,text width=22mm,minimum height=13mm}]
+\node[b] (g) at (0,0) {Game NES\\[1pt]\footnotesize ảnh màu $240\times256$};
+\node[b] (s) at (28mm,0) {\textbf{FrameSkip}\\[1pt]\footnotesize giữ nút 4 khung};
+\node[b] (r) at (56mm,0) {\textbf{GrayResize}\\[1pt]\footnotesize xám $84\times84$};
+\node[b] (k) at (84mm,0) {\textbf{FrameStack}\\[1pt]\footnotesize 4 ảnh gần nhất};
+\node[b] (n) at (112mm,0) {Mạng\\[1pt]\footnotesize Nature-CNN};
+\foreach \a/\c in {g/s,s/r,r/k,k/n} \draw[mt] (\a) -- (\c);
+\draw[mt] (n.south) -- ++(0,-7mm) -| node[pos=.25,below,font=\footnotesize,text=ink]{\textbf{ButtonActions}: chọn 1 trong 7 tổ hợp nút} (g.south);
+\end{tikzpicture}
+\par\vspace{9mm}
+\raggedright
+\hd{Phần thưởng (ScalarizeReward)}
+Thưởng $=$ tiến sang phải $+$ phạt thời gian $+\;2\times$ phạt chết
+\par\medskip
+Chỉ khi học: chạm cờ $+5$; đứng yên 150 bước thì cắt lượt.
+\note{Ảnh gốc 184.320 số, sau GrayResize còn 7.056 số. Phần thưởng chia 30 trước khi vào PPO. Lượt bị cắt là truncated, vẫn tính V của quan sát cuối. Lúc chấm tắt thưởng cờ, cắt lượt, StickyAction, RandomNoopStart, NormalizeReward.}
+\end{frame}
+
 \begin{frame}{PPO học cách chọn nút từ ảnh màn hình}
 \begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\hd{Quan sát và mạng}
-\small
-Mạng nhận 4 ảnh xám $84\times84$ gần nhất; mỗi bước giữ nút 4 khung NES. Nature-CNN (3 lớp chập, lớp ẩn 512) dùng chung cho Actor (7 thao tác) và Critic.
+\column{.45\textwidth}
+\hd{Mạng Actor--Critic}
+4 ảnh $\to$ 3 lớp chập $\to$ lớp ẩn 512
+\par\smallskip
+\begin{tabular}{@{}ll@{}}
+Actor: & xác suất 7 nút\\
+Critic: & giá trị $V(s)$
+\end{tabular}
 \gap
-\hd{Phần thưởng}
-Tiến sang phải, phạt thời gian và phạt chết, $w=[1,1,2,0,0]$. Khi học: thưởng cờ $+5$, cắt lượt sau 150 bước không tiến (vẫn bootstrap giá trị).
-\column{.49\textwidth}
+\hd{Lợi thế bằng GAE}
+\[
+\delta_t=r_t+\gamma V(s_{t+1})-V(s_t)
+\]
+\[
+\hat A_t=\delta_t+\gamma\lambda(1-d_t)\,\hat A_{t+1}
+\]
+\column{.5\textwidth}
 \hd{Mục tiêu cắt của PPO}
 {\small\[
 \mathcal L^{\text{CLIP}}=\mathbb E_t\big[\min\big(\rho_t\tilde A_t,\ \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\,\tilde A_t\big)\big]
@@ -96,40 +125,33 @@ Tiến sang phải, phạt thời gian và phạt chết, $w=[1,1,2,0,0]$. Khi h
 \[
 \rho_t=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{\text{old}}}(a_t\mid s_t)}
 \]
-\hd{Lợi thế bằng GAE}
-\[
-\hat A_t=\delta_t+\gamma\lambda(1-d_t)\,\hat A_{t+1}
-\]
-\small Thêm mất mát giá trị ($c_v=0{,}25$) và thưởng entropy. $\epsilon=0{,}2$, $\lambda=0{,}95$, 4 epoch × 8 lô.
 \end{columns}
-\note{$\tilde A_t$ là lợi thế đã chuẩn hóa theo minibatch. $d_t=1$ khi lượt kết thúc thật hoặc bị cắt; lượt bị cắt vẫn dùng giá trị của quan sát cuối trong $\delta_t$, lượt kết thúc thật thì giá trị kế tiếp bằng 0.}
+\note{$\tilde A_t$ là lợi thế đã chuẩn hóa theo minibatch. $d_t=1$ khi lượt kết thúc thật hoặc bị cắt; lượt bị cắt vẫn dùng giá trị của quan sát cuối trong $\delta_t$, lượt kết thúc thật thì giá trị kế tiếp bằng 0. Hàm mất mát còn có mất mát giá trị ($c_v=0{,}25$) và thưởng entropy.}
 \end{frame}
 
 \begin{frame}{Thiết lập huấn luyện}
 \begin{columns}[T,onlytextwidth]
-\column{.36\textwidth}
+\column{.34\textwidth}
 \hd{Siêu tham số chung}
 \small
 \begin{tabularx}{\linewidth}{@{}Yr@{}}
 \toprule Số môi trường & 16\\
 Mẫu mỗi đợt & 4.096\\
 Epoch × lô & 4 × 8\\
-$\gamma$ / GAE $\lambda$ & 0,9 / 0,95\\
-Ngưỡng cắt $\epsilon$ & 0,2\\
-Tốc độ học & $2{,}5\cdot10^{-4}\to0$\\
-Hệ số entropy & $0{,}01\to5\cdot10^{-4}$\\\bottomrule
+$\gamma$ / $\lambda$ & 0,9 / 0,95\\
+Ngưỡng cắt $\epsilon$ & 0,2\\\bottomrule
 \end{tabularx}
-\column{.61\textwidth}
+\column{.6\textwidth}
 \hd{Ba checkpoint nộp}
-\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\linewidth}{@{}lYrrr@{}}
-\toprule Màn & Học tiếp từ & Số bước & Thời gian & Bước/s\\\midrule
-1-1 (E0) & (học từ đầu) & 4.997.120 & 3 giờ 21 phút & 415\\
-4-1 (B3) & \leavevmode\focus{màn 1-1 (E0)} & 4.997.120 & 1 giờ 3 phút & 1.315\\
-7-1 & \leavevmode\focus{màn 1-1 (E0)} & 9.998.336 & 2 giờ 5 phút & 1.332\\\bottomrule
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule Màn & Học tiếp từ & Số bước & Thời gian\\\midrule
+1-1 (E0) & học từ đầu & 5,0 triệu & 3 giờ 21 phút\\
+4-1 (B3) & \leavevmode\focus{màn 1-1} & 5,0 triệu & 1 giờ 3 phút\\
+7-1 & \leavevmode\focus{màn 1-1} & 10,0 triệu & 2 giờ 5 phút\\\bottomrule
 \end{tabularx}
-\fine{Màn 4-1 và 7-1 lấy checkpoint đã nộp của màn 1-1 rồi học tiếp. 7-1 học bốn chặng, tăng $\gamma$ lên 0,95 ở chặng cuối. Cả hai màn thêm đều dưới 10 triệu bước.}
 \end{columns}
+\note{Số bước chính xác: 4.997.120 / 4.997.120 / 9.998.336. Tốc độ 415 / 1.315 / 1.332 bước/s. Tốc độ học $2{,}5\cdot10^{-4}\to0$, hệ số entropy $0{,}01\to5\cdot10^{-4}$. 7-1 học bốn chặng, chặng cuối tăng $\gamma$ lên 0,95. Cả hai màn thêm đều dưới 10 triệu bước.}
 \end{frame}
 
 \begin{frame}{Tỉ lệ chạm cờ ở 7-1 tăng chậm hơn hai màn đầu}
@@ -214,7 +236,7 @@ Mở rộng 16 seed (320 lượt): 7-1 đạt \focus{279/320} lượt (87\%).
 \textbf{Xem video, không chỉ xem số:} video giúp phát hiện lỗi va chạm; học trên bản đã sửa cho B3 vượt màn trên cả hai phiên bản.
 \end{frame}
 
-% ===== SLIDE 9-13: PHẦN LÀM THÊM, Kiên nói. Bật lần lượt bốn video trước, rồi mỗi video một slide kể cách dạy, cuối cùng là bảng tổng kết.
+% ===== SLIDE 10-14: PHẦN LÀM THÊM, Kiên nói. Bật lần lượt bốn video trước, rồi mỗi video một slide kể cách dạy, cuối cùng là bảng tổng kết.
 % Slide dự phòng nằm ở tệp riêng, luôn đánh số từ 15 (đặt ở đầu du-phong.tex). =====
 \section{Phần làm thêm}
 \begin{frame}{Video 1, màn 1-1 ăn đồ, bắt sao: thả sát, lấy được thì lùi xa dần}
@@ -310,5 +332,17 @@ Thả ngay trên miệng ống, \focus{chui được thì lùi xa dần}. Học 
 \end{frame}
 
 % Slide dự phòng nằm ở du-phong.tex, chỉ ghép vào khi dịch du-phong-chay.tex.
-\ifdefined\coduphong\input{du-phong.tex}\fi
+\ifdefined\coduphong\input{du-phong.tex}
+% Dự phòng của Quốc Anh: chỉ mở khi bị hỏi wrapper nào bật lúc chấm.
+\begin{frame}{Dự phòng: wrapper nào bật khi học, wrapper nào bật khi chấm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\hd{Bật cả khi học và khi chấm}
+ButtonActions\\ FrameSkip\\ ScalarizeReward\\ GrayResize\\ FrameStack
+\column{.47\textwidth}
+\hd{Chỉ bật khi học}
+RandomNoopStart\\ StickyAction\\ FlagBonus (thưởng cờ)\\ NoProgressTruncation (cắt lượt)\\ NormalizeReward
+\end{columns}
+\end{frame}
+\fi
 \end{document}
