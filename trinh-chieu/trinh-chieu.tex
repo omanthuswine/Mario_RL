@@ -79,6 +79,26 @@
 % 23/12 sửa theo góp ý của nhóm: ghi rõ mỗi checkpoint học tiếp từ màn nào (slide 3, 6, 8), bỏ eval_mode=False (slide 6), bỏ slide demo app (Kiên đã chiếu video demo ngay đầu buổi).
 % (chỉ khác bản nộp: bỏ slide kết quả ba ảnh, và dòng phân công ghi đúng người huấn luyện)
 \section{Phần đã nộp}
+\begin{frame}{Wrapper: từ màn hình game đến đầu vào của mạng}
+\centering
+\begin{tikzpicture}[b/.style={o,font=\small,text width=22mm,minimum height=13mm}]
+\node[b] (g) at (0,0) {Game NES\\[1pt]\footnotesize ảnh màu $240\times256$};
+\node[b] (s) at (28mm,0) {\textbf{FrameSkip}\\[1pt]\footnotesize giữ nút 4 khung};
+\node[b] (r) at (56mm,0) {\textbf{GrayResize}\\[1pt]\footnotesize xám $84\times84$};
+\node[b] (k) at (84mm,0) {\textbf{FrameStack}\\[1pt]\footnotesize 4 ảnh gần nhất};
+\node[b] (n) at (112mm,0) {Mạng\\[1pt]\footnotesize Nature-CNN};
+\foreach \a/\c in {g/s,s/r,r/k,k/n} \draw[mt] (\a) -- (\c);
+\draw[mt] (n.south) -- ++(0,-7mm) -| node[pos=.25,below,font=\footnotesize,text=ink]{\textbf{ButtonActions}: chọn 1 trong 7 tổ hợp nút} (g.south);
+\end{tikzpicture}
+\par\vspace{9mm}
+\raggedright
+\hd{Phần thưởng (ScalarizeReward)}
+Thưởng $=$ tiến sang phải $+$ phạt thời gian $+\;2\times$ phạt chết
+\par\medskip
+Chỉ khi học: chạm cờ $+5$; đứng yên 150 bước thì cắt lượt.
+\note{Ảnh gốc 184.320 số, sau GrayResize còn 7.056 số. Phần thưởng chia 30 trước khi vào PPO. Lượt bị cắt là truncated, vẫn tính V của quan sát cuối. Lúc chấm tắt thưởng cờ, cắt lượt, StickyAction, RandomNoopStart, NormalizeReward.}
+\end{frame}
+
 \begin{frame}{PPO học cách chọn nút từ ảnh màn hình}
 \begin{columns}[T,onlytextwidth]
 \column{.47\textwidth}
