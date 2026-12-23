@@ -101,14 +101,23 @@ Chỉ khi học: chạm cờ $+5$; đứng yên 150 bước thì cắt lượt.
 
 \begin{frame}{PPO học cách chọn nút từ ảnh màn hình}
 \begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\hd{Quan sát và mạng}
-\small
-Mạng nhận 4 ảnh xám $84\times84$ gần nhất; mỗi bước giữ nút 4 khung NES. Nature-CNN (3 lớp chập, lớp ẩn 512) dùng chung cho Actor (7 thao tác) và Critic.
+\column{.45\textwidth}
+\hd{Mạng Actor--Critic}
+4 ảnh $\to$ 3 lớp chập $\to$ lớp ẩn 512
+\par\smallskip
+\begin{tabular}{@{}ll@{}}
+Actor: & xác suất 7 nút\\
+Critic: & giá trị $V(s)$
+\end{tabular}
 \gap
-\hd{Phần thưởng}
-Tiến sang phải, phạt thời gian và phạt chết, $w=[1,1,2,0,0]$. Khi học: thưởng cờ $+5$, cắt lượt sau 150 bước không tiến (vẫn bootstrap giá trị).
-\column{.49\textwidth}
+\hd{Lợi thế bằng GAE}
+\[
+\delta_t=r_t+\gamma V(s_{t+1})-V(s_t)
+\]
+\[
+\hat A_t=\delta_t+\gamma\lambda(1-d_t)\,\hat A_{t+1}
+\]
+\column{.5\textwidth}
 \hd{Mục tiêu cắt của PPO}
 {\small\[
 \mathcal L^{\text{CLIP}}=\mathbb E_t\big[\min\big(\rho_t\tilde A_t,\ \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\,\tilde A_t\big)\big]
@@ -116,40 +125,33 @@ Tiến sang phải, phạt thời gian và phạt chết, $w=[1,1,2,0,0]$. Khi h
 \[
 \rho_t=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{\text{old}}}(a_t\mid s_t)}
 \]
-\hd{Lợi thế bằng GAE}
-\[
-\hat A_t=\delta_t+\gamma\lambda(1-d_t)\,\hat A_{t+1}
-\]
-\small Thêm mất mát giá trị ($c_v=0{,}25$) và thưởng entropy. $\epsilon=0{,}2$, $\lambda=0{,}95$, 4 epoch × 8 lô.
 \end{columns}
-\note{$\tilde A_t$ là lợi thế đã chuẩn hóa theo minibatch. $d_t=1$ khi lượt kết thúc thật hoặc bị cắt; lượt bị cắt vẫn dùng giá trị của quan sát cuối trong $\delta_t$, lượt kết thúc thật thì giá trị kế tiếp bằng 0.}
+\note{$\tilde A_t$ là lợi thế đã chuẩn hóa theo minibatch. $d_t=1$ khi lượt kết thúc thật hoặc bị cắt; lượt bị cắt vẫn dùng giá trị của quan sát cuối trong $\delta_t$, lượt kết thúc thật thì giá trị kế tiếp bằng 0. Hàm mất mát còn có mất mát giá trị ($c_v=0{,}25$) và thưởng entropy.}
 \end{frame}
 
 \begin{frame}{Thiết lập huấn luyện}
 \begin{columns}[T,onlytextwidth]
-\column{.36\textwidth}
+\column{.34\textwidth}
 \hd{Siêu tham số chung}
 \small
 \begin{tabularx}{\linewidth}{@{}Yr@{}}
 \toprule Số môi trường & 16\\
 Mẫu mỗi đợt & 4.096\\
 Epoch × lô & 4 × 8\\
-$\gamma$ / GAE $\lambda$ & 0,9 / 0,95\\
-Ngưỡng cắt $\epsilon$ & 0,2\\
-Tốc độ học & $2{,}5\cdot10^{-4}\to0$\\
-Hệ số entropy & $0{,}01\to5\cdot10^{-4}$\\\bottomrule
+$\gamma$ / $\lambda$ & 0,9 / 0,95\\
+Ngưỡng cắt $\epsilon$ & 0,2\\\bottomrule
 \end{tabularx}
-\column{.61\textwidth}
+\column{.6\textwidth}
 \hd{Ba checkpoint nộp}
-\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\linewidth}{@{}lYrrr@{}}
-\toprule Màn & Học tiếp từ & Số bước & Thời gian & Bước/s\\\midrule
-1-1 (E0) & (học từ đầu) & 4.997.120 & 3 giờ 21 phút & 415\\
-4-1 (B3) & \leavevmode\focus{màn 1-1 (E0)} & 4.997.120 & 1 giờ 3 phút & 1.315\\
-7-1 & \leavevmode\focus{màn 1-1 (E0)} & 9.998.336 & 2 giờ 5 phút & 1.332\\\bottomrule
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule Màn & Học tiếp từ & Số bước & Thời gian\\\midrule
+1-1 (E0) & học từ đầu & 5,0 triệu & 3 giờ 21 phút\\
+4-1 (B3) & \leavevmode\focus{màn 1-1} & 5,0 triệu & 1 giờ 3 phút\\
+7-1 & \leavevmode\focus{màn 1-1} & 10,0 triệu & 2 giờ 5 phút\\\bottomrule
 \end{tabularx}
-\fine{Màn 4-1 và 7-1 lấy checkpoint đã nộp của màn 1-1 rồi học tiếp. 7-1 học bốn chặng, tăng $\gamma$ lên 0,95 ở chặng cuối. Cả hai màn thêm đều dưới 10 triệu bước.}
 \end{columns}
+\note{Số bước chính xác: 4.997.120 / 4.997.120 / 9.998.336. Tốc độ 415 / 1.315 / 1.332 bước/s. Tốc độ học $2{,}5\cdot10^{-4}\to0$, hệ số entropy $0{,}01\to5\cdot10^{-4}$. 7-1 học bốn chặng, chặng cuối tăng $\gamma$ lên 0,95. Cả hai màn thêm đều dưới 10 triệu bước.}
 \end{frame}
 
 \begin{frame}{Tỉ lệ chạm cờ ở 7-1 tăng chậm hơn hai màn đầu}
